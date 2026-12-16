@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { YEARLY } from '@/utils/recurrence';
 import { getUpcomingOccurrences } from '@/utils/dates';
-import { leadDaysFor, type Importance } from '@/utils/importance';
+import { DEFAULT_EARLY_LEAD, remindersFor, type EarlyLead, type Importance } from '@/utils/importance';
 import i18n from '@/lib/i18n';
 
 // Scheduling every reminder the app makes.
@@ -17,7 +17,8 @@ import i18n from '@/lib/i18n';
 export const MAX_NOTIFICATIONS = 60;
 
 // When reminders arrive. One hour for all of them: a per-birthday time would be
-// a lot of picker for something nobody would ever change twice.
+// a lot of picker for something nobody would ever change twice. The one
+// exception is the 00:00 reminder important birthdays get on the day itself.
 export const REMINDER_HOUR = 9;
 
 // Whether reminders are on at all. The one switch in settings.
@@ -78,7 +79,7 @@ function slotFor(occurrence: Date, leadDays: number): YearlySlot {
   return { month: fireOn.getMonth() + 1, day: fireOn.getDate() };
 }
 
-function reminderFor(birthday: SimpleBirthday, leadDays: number): ScheduledReminder | null {
+function reminderFor(birthday: SimpleBirthday, leadDays: number, hour: number): ScheduledReminder | null {
   const occurrence = getUpcomingOccurrences(birthday.originalDate, YEARLY, 1)[0];
   if (!occurrence) return null;
 
@@ -94,11 +95,12 @@ function reminderFor(birthday: SimpleBirthday, leadDays: number): ScheduledRemin
         : i18n.t('notif_bday_days', { name: birthday.name, n: leadDays });
 
   return {
-    id: `bd_${birthday.id}_${leadDays}`,
+    // The usual hour keeps the id older versions booked under.
+    id: hour === REMINDER_HOUR ? `bd_${birthday.id}_${leadDays}` : `bd_${birthday.id}_${leadDays}_h${hour}`,
     title: i18n.t('notif_title_birthday', { name: birthday.name }),
     body,
     slot: slotFor(occurrence, leadDays),
-    hour: REMINDER_HOUR,
+    hour,
     leadDays,
   };
 }
@@ -116,7 +118,7 @@ export function planBirthdayNotifications(
   // birthdays furthest away — the ones there is still time to notice.
   const ordered = [...birthdays].sort((a, b) => a.daysAway - b.daysAway);
 
-  // The morning-of reminder is the promise the app makes. The early warning is
+  // The morning-of reminder is the promise the app makes. Everything else is
   // what importance buys on top of it. They are collected separately so a full
   // budget takes the extras from everyone before it takes the day itself from
   // anyone.
@@ -124,13 +126,11 @@ export function planBirthdayNotifications(
   const early: ScheduledReminder[] = [];
 
   for (const birthday of ordered) {
-    const onTheDay = reminderFor(birthday, 0);
-    if (onTheDay) dayOf.push(onTheDay);
-
-    const leadDays = leadDaysFor(birthday.importance);
-    if (leadDays > 0) {
-      const ahead = reminderFor(birthday, leadDays);
-      if (ahead) early.push(ahead);
+    for (const time of remindersFor(birthday.importance, birthday.earlyLead)) {
+      const reminder = reminderFor(birthday, time.leadDays, time.hour ?? hour);
+      if (!reminder) continue;
+      if (time.leadDays === 0 && time.hour === null) dayOf.push(reminder);
+      else early.push(reminder);
     }
   }
 
@@ -148,16 +148,16 @@ export function nextReminderAt(
   originalDate: string,
   importance: Importance,
   now: Date = new Date(),
-  hour: number = REMINDER_HOUR,
+  early: EarlyLead = DEFAULT_EARLY_LEAD,
 ): Date | null {
   const occurrence = getUpcomingOccurrences(originalDate, YEARLY, 1)[0];
   if (!occurrence) return null;
 
-  const leads = Array.from(new Set([0, leadDaysFor(importance)]));
   let soonest: Date | null = null;
 
-  for (const lead of leads) {
-    const slot = slotFor(occurrence, lead);
+  for (const time of remindersFor(importance, early)) {
+    const slot = slotFor(occurrence, time.leadDays);
+    const hour = time.hour ?? REMINDER_HOUR;
     let at = new Date(now.getFullYear(), slot.month - 1, slot.day, hour, 0, 0, 0);
     if (at.getTime() <= now.getTime()) {
       at = new Date(now.getFullYear() + 1, slot.month - 1, slot.day, hour, 0, 0, 0);

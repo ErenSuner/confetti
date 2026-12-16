@@ -5,12 +5,14 @@
 import {
   DEFAULT_IMPORTANCE,
   IMPORTANCE_ORDER,
+  earlyLeadFromNudges,
   importanceFromNudges,
   leadDaysFor,
   nudgesForImportance,
+  remindersFor,
   type Importance,
 } from '@/utils/importance';
-import { DAY_OF } from '@/utils/nudges';
+import { DAY_OF, DAY_START } from '@/utils/nudges';
 
 describe('what each level means', () => {
   it('gives low the day itself and nothing else', () => {
@@ -23,9 +25,33 @@ describe('what each level means', () => {
     expect(leadDaysFor('medium')).toBe(3);
   });
 
-  it('gives high a week', () => {
-    expect(nudgesForImportance('high')).toContain('1_week');
-    expect(leadDaysFor('high')).toBe(7);
+  it('gives high its chosen early lead, a week, three days and 00:00 on the day', () => {
+    expect(nudgesForImportance('high', '3_weeks')).toEqual(['3_weeks', '1_week', '3_days', DAY_START, DAY_OF]);
+    expect(leadDaysFor('high', '3_weeks')).toBe(21);
+    expect(remindersFor('high', '3_weeks')).toEqual([
+      { leadDays: 21, hour: null },
+      { leadDays: 7, hour: null },
+      { leadDays: 3, hour: null },
+      { leadDays: 0, hour: 0 },
+      { leadDays: 0, hour: null },
+    ]);
+  });
+
+  it('does not repeat the week when the early lead is a week', () => {
+    expect(nudgesForImportance('high', '1_week')).toEqual(['1_week', '3_days', DAY_START, DAY_OF]);
+    expect(remindersFor('high', '1_week').map((r) => r.leadDays)).toEqual([7, 3, 0, 0]);
+  });
+
+  it('reads the early lead back from what it wrote', () => {
+    for (const early of ['1_week', '2_weeks', '3_weeks', '1_month'] as const) {
+      const nudges = nudgesForImportance('high', early);
+      expect(importanceFromNudges(nudges)).toBe('high');
+      expect(earlyLeadFromNudges(nudges)).toBe(early);
+    }
+  });
+
+  it('reads an important row from before the choice as a week ahead', () => {
+    expect(earlyLeadFromNudges(['1_week', 'day_of'])).toBe('1_week');
   });
 
   it('always includes the day itself', () => {
@@ -35,7 +61,7 @@ describe('what each level means', () => {
   });
 
   it('offers the levels in increasing order of warning', () => {
-    const leads = IMPORTANCE_ORDER.map(leadDaysFor);
+    const leads = IMPORTANCE_ORDER.map((level) => leadDaysFor(level));
     expect(leads).toEqual([...leads].sort((a, b) => a - b));
   });
 

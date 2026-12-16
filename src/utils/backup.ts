@@ -2,8 +2,11 @@ import { isValidStoredDate, newId, type StoredBirthday } from '@/utils/birthdayS
 import {
   DEFAULT_IMPORTANCE,
   IMPORTANCE_ORDER,
+  earlyLeadFromNudges,
   importanceFromNudges,
+  isEarlyLead,
   nudgesForImportance,
+  type EarlyLead,
   type Importance,
 } from '@/utils/importance';
 import { normalizeForSearch } from '@/utils/search';
@@ -18,7 +21,9 @@ import { normalizeForSearch } from '@/utils/search';
 
 export const BACKUP_FORMAT = 'kindred-backup';
 
-export type BackupEntry = { name: string; date: string; importance: Importance };
+// `early` is only written for important birthdays: how early their first
+// reminder comes.
+export type BackupEntry = { name: string; date: string; importance: Importance; early?: EarlyLead };
 
 export type BackupDocument = {
   format: typeof BACKUP_FORMAT;
@@ -41,11 +46,15 @@ export function serializeBackup(rows: StoredBirthday[], now: Date = new Date()):
     format: BACKUP_FORMAT,
     version: 1,
     exportedAt: now.toISOString(),
-    birthdays: rows.map((row) => ({
-      name: row.name,
-      date: row.date,
-      importance: importanceFromNudges(row.nudges),
-    })),
+    birthdays: rows.map((row) => {
+      const importance = importanceFromNudges(row.nudges);
+      return {
+        name: row.name,
+        date: row.date,
+        importance,
+        ...(importance === 'high' && { early: earlyLeadFromNudges(row.nudges) }),
+      };
+    }),
   };
   return JSON.stringify(doc, null, 2);
 }
@@ -59,17 +68,25 @@ function entryFrom(raw: unknown): BackupEntry | null {
   const date = typeof item.date === 'string' ? item.date.slice(0, 10) : '';
   if (!name || !isValidStoredDate(date)) return null;
 
+  // Postgres arrays come out of a CSV-ish export as '{day_of,3_days}'.
+  const nudges = Array.isArray(item.nudges)
+    ? item.nudges
+    : typeof item.nudges === 'string'
+      ? item.nudges.replace(/[{}"]/g, '').split(',')
+      : null;
+
   let importance: Importance = DEFAULT_IMPORTANCE;
   if (typeof item.importance === 'string' && IMPORTANCE_ORDER.includes(item.importance as Importance)) {
     importance = item.importance as Importance;
-  } else if (Array.isArray(item.nudges)) {
-    importance = importanceFromNudges(item.nudges);
-  } else if (typeof item.nudges === 'string') {
-    // Postgres arrays come out of a CSV-ish export as '{day_of,3_days}'.
-    importance = importanceFromNudges(item.nudges.replace(/[{}"]/g, '').split(','));
+  } else if (nudges) {
+    importance = importanceFromNudges(nudges);
   }
 
-  return { name, date, importance };
+  if (importance !== 'high') return { name, date, importance };
+
+  // A backup from before the choice existed meant a week ahead.
+  const early = isEarlyLead(item.early) ? item.early : earlyLeadFromNudges(nudges ?? []);
+  return { name, date, importance, early };
 }
 
 // The birthdays in a pasted backup.
@@ -127,7 +144,7 @@ export function mergeBackup(
       id: makeId(),
       name: entry.name,
       date: entry.date,
-      nudges: nudgesForImportance(entry.importance),
+      nudges: nudgesForImportance(entry.importance, entry.early),
     });
     added++;
   }

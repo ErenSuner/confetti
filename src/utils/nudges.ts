@@ -10,6 +10,11 @@
 
 export const DAY_OF = 'day_of';
 
+// The first minute of the day itself, on top of the morning reminder. Written
+// only for important birthdays. It is not a lead time, so it has no entry in
+// PRESET_OFFSET_DAYS.
+export const DAY_START = 'day_start';
+
 // The day itself is not optional: a birthday arriving with no warning at all
 // defeats the point of the app. It is scheduled whether or not it was chosen.
 export const ALWAYS_ON_NUDGES = [DAY_OF];
@@ -21,6 +26,7 @@ export const PRESET_OFFSET_DAYS: Record<string, number> = {
   '3_days': 3,
   '1_week': 7,
   '2_weeks': 14,
+  '3_weeks': 21,
   '1_month': 30,
   '2_months': 60,
 };

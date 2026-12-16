@@ -83,11 +83,32 @@ describe('what the plan contains', () => {
     expect(scheduled.find((r) => r.leadDays === 3)!.slot).toEqual({ month: 7, day: 31 });
   });
 
-  it('adds one early warning for high, a week out', () => {
+  it('gives high its early lead, a week, three days, 00:00 and the morning', () => {
     const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')]);
 
-    expect(scheduled.map((r) => r.leadDays).sort()).toEqual([0, 7]);
+    expect(scheduled.map((r) => [r.leadDays, r.hour]).sort((a, b) => b[0] - a[0] || a[1] - b[1])).toEqual([
+      [21, REMINDER_HOUR],
+      [7, REMINDER_HOUR],
+      [3, REMINDER_HOUR],
+      [0, 0],
+      [0, REMINDER_HOUR],
+    ]);
+    expect(scheduled.find((r) => r.leadDays === 21)!.slot).toEqual({ month: 7, day: 13 });
     expect(scheduled.find((r) => r.leadDays === 7)!.slot).toEqual({ month: 7, day: 27 });
+    expect(scheduled.find((r) => r.hour === 0)!.slot).toEqual({ month: 8, day: 3 });
+  });
+
+  it('uses the early lead the birthday asks for', () => {
+    const b = { ...birthday('b1', 'Eleanor', '1990-08-03', 'high'), earlyLead: '1_week' as const };
+    const { scheduled } = planBirthdayNotifications([b]);
+
+    expect(scheduled.map((r) => r.leadDays).sort((x, y) => y - x)).toEqual([7, 3, 0, 0]);
+  });
+
+  it('gives every reminder its own id', () => {
+    const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')]);
+
+    expect(new Set(scheduled.map((r) => r.id)).size).toBe(scheduled.length);
   });
 
   it('lets an early warning cross back into the previous month', () => {
@@ -103,10 +124,15 @@ describe('what the plan contains', () => {
     expect(scheduled[0].slot).toEqual({ month: 2, day: 28 });
   });
 
-  it('schedules every reminder at the reminder hour', () => {
-    const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')]);
+  it('schedules every reminder at the reminder hour, except 00:00 on an important day', () => {
+    const { scheduled } = planBirthdayNotifications([
+      birthday('b1', 'Eleanor', '1990-08-03', 'medium'),
+      birthday('b2', 'Rowan', '1988-08-02', 'high'),
+    ]);
 
-    expect(scheduled.every((r) => r.hour === REMINDER_HOUR)).toBe(true);
+    const offHour = scheduled.filter((r) => r.hour !== REMINDER_HOUR);
+    expect(offHour).toHaveLength(1);
+    expect(offHour[0]).toMatchObject({ id: 'bd_b2_0_h0', hour: 0, leadDays: 0 });
   });
 
   it('works from a birthday with no year at all', () => {
@@ -156,10 +182,10 @@ describe('the budget', () => {
 
   it('takes the early warnings from everyone before the day itself from anyone', () => {
     const plan = planBirthdayNotifications(many(50, 'high'));
-    const dayOf = plan.scheduled.filter((r) => r.leadDays === 0);
+    const dayOf = plan.scheduled.filter((r) => r.leadDays === 0 && r.hour === REMINDER_HOUR);
 
     expect(dayOf).toHaveLength(50);
-    expect(plan.dropped).toBe(50 * 2 - MAX_NOTIFICATIONS);
+    expect(plan.dropped).toBe(50 * 5 - MAX_NOTIFICATIONS);
   });
 
   it('reports nothing dropped when everything fits', () => {
@@ -180,13 +206,16 @@ describe('what actually reaches expo', () => {
   it('gives every trigger an explicit yearly type', async () => {
     await syncBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')], true);
 
-    expect(scheduleMock).toHaveBeenCalledTimes(2);
+    expect(scheduleMock).toHaveBeenCalledTimes(5);
     for (const [{ trigger }] of scheduleMock.mock.calls) {
       // A trigger with no `type` is the bug this whole file exists for: expo
       // walks past every schedulable branch and delivers it on the spot.
       expect(trigger.type).toBe(Notifications.SchedulableTriggerInputTypes.YEARLY);
-      expect(trigger.hour).toBe(REMINDER_HOUR);
+      expect(trigger.minute).toBe(0);
     }
+    // One at 00:00 on the day; the rest at the reminder hour.
+    const hours = scheduleMock.mock.calls.map(([{ trigger }]) => trigger.hour).sort((a, b) => a - b);
+    expect(hours).toEqual([0, REMINDER_HOUR, REMINDER_HOUR, REMINDER_HOUR, REMINDER_HOUR]);
   });
 
   it('counts months from zero, the way expo does', async () => {
@@ -225,7 +254,7 @@ describe('what actually reaches expo', () => {
     scheduleMock.mockClear();
 
     await syncBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')], true);
-    expect(scheduleMock).toHaveBeenCalledTimes(2);
+    expect(scheduleMock).toHaveBeenCalledTimes(5);
   });
 
   it('tries again after a reminder fails to book', async () => {
@@ -241,7 +270,7 @@ describe('what actually reaches expo', () => {
     scheduleMock.mockClear();
 
     await syncBirthdayNotifications(list, true);
-    expect(scheduleMock).toHaveBeenCalledTimes(2);
+    expect(scheduleMock).toHaveBeenCalledTimes(5);
 
     warn.mockRestore();
   });
@@ -288,7 +317,7 @@ describe('permission', () => {
     permissionMock.mockResolvedValue({ status: 'granted', granted: true });
     await syncBirthdayNotifications(list, true);
 
-    expect(scheduleMock).toHaveBeenCalledTimes(2);
+    expect(scheduleMock).toHaveBeenCalledTimes(5);
   });
 
   it('goes ahead when the permission cannot be read at all', async () => {

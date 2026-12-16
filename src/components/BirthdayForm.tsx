@@ -10,7 +10,7 @@ import { Txt } from '@/components/Txt';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import { SKIPPED_YEAR, formatBirthDate, formatReminderMoment } from '@/utils/dates';
-import { IMPORTANCE_ORDER, type Importance } from '@/utils/importance';
+import { EARLY_LEAD_ORDER, IMPORTANCE_ORDER, type EarlyLead, type Importance } from '@/utils/importance';
 import { nextReminderAt } from '@/utils/notifications';
 import { useNotificationPermission } from '@/utils/notificationPermission';
 import { useRemindersEnabled } from '@/utils/reminderPreference';
@@ -20,6 +20,9 @@ export type BirthdayDraft = {
   // Null until a date has been chosen.
   date: DateValue | null;
   importance: Importance;
+  // How early the first reminder comes. Kept while another level is chosen,
+  // so switching back to important finds it where it was.
+  earlyLead: EarlyLead;
 };
 
 // The whole of what a birthday is: three fields, shared by the add and edit
@@ -57,7 +60,8 @@ export function BirthdayForm({
   // The promise, in words: when the phone will actually say something. Worked
   // out by the scheduler's own arithmetic, so it is what will happen.
   const stored = draft.date ? toStoredDate(draft.date) : null;
-  const next = stored ? nextReminderAt(stored, draft.importance) : null;
+  const next = stored ? nextReminderAt(stored, draft.importance, new Date(), draft.earlyLead) : null;
+  const important = draft.importance === 'high';
 
   let promise: { text: string; warn?: boolean; onPress?: () => void } | null = null;
   if (permission.status === 'denied') {
@@ -113,9 +117,26 @@ export function BirthdayForm({
           value={draft.importance}
           onChange={(importance) => onChange({ ...draft, importance })}
         />
+        {important ? (
+          <Animated.View entering={FadeIn.duration(180)} style={styles.early}>
+            <Txt variant="footnote" color={c.muted} style={styles.earlyTitle}>
+              {t('early_title')}
+            </Txt>
+            <Segmented
+              accessibilityLabel={t('early_title')}
+              options={EARLY_LEAD_ORDER.map((lead) => ({ value: lead, label: t(`early_${lead}`) }))}
+              value={draft.earlyLead}
+              onChange={(earlyLead) => onChange({ ...draft, earlyLead })}
+            />
+          </Animated.View>
+        ) : null}
         <View style={styles.notes}>
           <Txt variant="footnote" color={c.muted}>
-            {t(`reminder_desc_${draft.importance}`)}
+            {important
+              ? draft.earlyLead === '1_week'
+                ? t('reminder_desc_high_week')
+                : t('reminder_desc_high', { early: t(`early_long_${draft.earlyLead}`) })
+              : t(`reminder_desc_${draft.importance}`)}
           </Txt>
           {promise ? (
             <Pressable onPress={promise.onPress} disabled={!promise.onPress}>
@@ -169,5 +190,7 @@ const styles = StyleSheet.create({
   },
   wheel: { paddingHorizontal: spacing.md, paddingVertical: spacing.md },
   sectionTitle: { marginLeft: spacing.lg, marginBottom: spacing.sm },
+  early: { marginTop: spacing.lg },
+  earlyTitle: { marginLeft: spacing.lg, marginBottom: spacing.sm },
   notes: { marginHorizontal: spacing.lg, marginTop: spacing.sm, gap: 4 },
 });

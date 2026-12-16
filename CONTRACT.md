@@ -150,8 +150,8 @@ birthdays     SimpleBirthday[]   sorted by daysAway, then name
 loading, loadError
 
 getBirthday(id)
-addBirthday({ name, date, importance })
-updateBirthday(id, { name?, date?, importance? })
+addBirthday({ name, date, importance, earlyLead? })
+updateBirthday(id, { name?, date?, importance?, earlyLead? })
 deleteBirthday(id)
 deleteBirthdayWithUndo(birthday)
 refreshBirthdays()
@@ -204,7 +204,9 @@ while the switch is off.
                       formatBirthDate, formatReminderMoment, daysInMonth,
                       SKIPPED_YEAR
 @/utils/importance    Importance, IMPORTANCE_ORDER, DEFAULT_IMPORTANCE,
-                      nudgesForImportance, importanceFromNudges, leadDaysFor
+                      EarlyLead, EARLY_LEAD_ORDER, DEFAULT_EARLY_LEAD,
+                      remindersFor, nudgesForImportance, importanceFromNudges,
+                      earlyLeadFromNudges, leadDaysFor
 @/utils/countdownLabel  daysChipLabel, daysLongLabel
 @/utils/nudges        PRESET_OFFSET_DAYS, DAY_OF
 @/utils/notifications syncBirthdayNotifications, planBirthdayNotifications,
@@ -229,9 +231,17 @@ preset it means:
 
 | Importance | `nudges` | Fires |
 |---|---|---|
-| `low` | `['day_of']` | on the day |
-| `medium` | `['day_of', '3_days']` | three days before, and on the day |
-| `high` | `['day_of', '1_week']` | a week before, and on the day |
+| `low` | `['day_of']` | 09:00 on the day |
+| `medium` | `['3_days', 'day_of']` | three days before, and 09:00 on the day |
+| `high` | `[early, '1_week', '3_days', 'day_start', 'day_of']` | the early lead, a week before, three days before, 00:00 and 09:00 on the day |
+
+For `high` the user also picks how early the first reminder comes
+(`EarlyLead`: `1_week`, `2_weeks`, `3_weeks`, `1_month`; new birthdays start
+on `3_weeks`). When it is `1_week`, the separate week reminder is not written
+twice. `remindersFor(importance, early)` is the one list of times the
+scheduler and `nextReminderAt` both read. `earlyLeadFromNudges` reads the
+choice back; important rows from before it existed read as `1_week`. Backups
+write it as `early` on important entries.
 
 `day_of` is added on read whatever the row says. A birthday that arrives with no
 warning at all defeats the point of the app. Rows written by older versions with

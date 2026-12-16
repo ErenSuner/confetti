@@ -23,17 +23,39 @@ it('is the early warning when that is still ahead', () => {
 });
 
 it('is the morning of the day when the warning has passed or there is none', () => {
-  const now = at(2026, 7, 30, 12);
+  const now = at(2026, 8, 1, 12);
   jest.setSystemTime(now);
-  expect(parts(nextReminderAt('1990-08-03', 'high', now))).toEqual([2026, 8, 3, 9]);
+  expect(parts(nextReminderAt('1990-08-03', 'medium', now))).toEqual([2026, 8, 3, 9]);
   expect(parts(nextReminderAt('1990-08-03', 'low', now))).toEqual([2026, 8, 3, 9]);
+});
+
+it('is the first minute of the day for an important birthday once the warnings have passed', () => {
+  const now = at(2026, 8, 1, 12);
+  jest.setSystemTime(now);
+  expect(parts(nextReminderAt('1990-08-03', 'high', now))).toEqual([2026, 8, 3, 0]);
+});
+
+it('walks an important birthday through every warning it gets', () => {
+  // Three weeks, one week, three days.
+  expect(parts(nextReminderAt('1990-08-03', 'high', at(2026, 7, 1, 12)))).toEqual([2026, 7, 13, 9]);
+  expect(parts(nextReminderAt('1990-08-03', 'high', at(2026, 7, 14, 12)))).toEqual([2026, 7, 27, 9]);
+  expect(parts(nextReminderAt('1990-08-03', 'high', at(2026, 7, 28, 12)))).toEqual([2026, 7, 31, 9]);
+  // After 00:00 on the day, the morning one is still to come.
+  expect(parts(nextReminderAt('1990-08-03', 'high', at(2026, 8, 3, 1)))).toEqual([2026, 8, 3, 9]);
+});
+
+it('uses the chosen early lead', () => {
+  const now = at(2026, 6, 1, 12);
+  expect(parts(nextReminderAt('1990-08-03', 'high', now, '1_month'))).toEqual([2026, 7, 4, 9]);
+  expect(parts(nextReminderAt('1990-08-03', 'high', now, '2_weeks'))).toEqual([2026, 7, 20, 9]);
+  expect(parts(nextReminderAt('1990-08-03', 'high', now, '1_week'))).toEqual([2026, 7, 27, 9]);
 });
 
 it('moves to next year once the day itself has been announced', () => {
   const now = at(2026, 8, 3, 10);
   jest.setSystemTime(now);
   expect(parts(nextReminderAt('1990-08-03', 'low', now))).toEqual([2027, 8, 3, 9]);
-  expect(parts(nextReminderAt('1990-08-03', 'high', now))).toEqual([2027, 7, 27, 9]);
+  expect(parts(nextReminderAt('1990-08-03', 'high', now))).toEqual([2027, 7, 13, 9]);
 });
 
 it('crosses the new year for an early-January birthday', () => {

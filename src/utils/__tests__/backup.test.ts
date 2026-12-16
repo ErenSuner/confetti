@@ -13,9 +13,19 @@ describe('serializeBackup / parseBackup', () => {
   it('round-trips names, dates and importance', () => {
     const text = serializeBackup(rows, new Date('2026-12-16T10:00:00Z'));
     expect(parseBackup(text)).toEqual([
-      { name: 'Ada Lovelace', date: '1815-12-10', importance: 'high' },
+      { name: 'Ada Lovelace', date: '1815-12-10', importance: 'high', early: '1_week' },
       { name: 'Şükrü', date: '1000-03-05', importance: 'low' },
     ]);
+  });
+
+  it('keeps how early an important birthday is reminded', () => {
+    const text = serializeBackup([
+      { id: 'c', name: 'Grace', date: '1906-12-09', nudges: ['3_weeks', '1_week', '3_days', 'day_start', 'day_of'] },
+    ]);
+    const [entry] = parseBackup(text);
+    expect(entry).toEqual({ name: 'Grace', date: '1906-12-09', importance: 'high', early: '3_weeks' });
+    const { rows: merged } = mergeBackup([], [entry], () => 'x');
+    expect(merged[0].nudges).toEqual(['3_weeks', '1_week', '3_days', 'day_start', 'day_of']);
   });
 
   it('reads a bare JSON export of the old table', () => {

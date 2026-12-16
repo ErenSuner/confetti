@@ -52,7 +52,7 @@ function NextLeaf({ birthday, onPress }: { birthday: SimpleBirthday; onPress: ()
   const { c } = useTheme();
   const [remindersOn] = useRemindersEnabled();
   const isToday = birthday.daysAway === 0;
-  const reminder = remindersOn && !isToday ? nextReminderAt(birthday.originalDate, birthday.importance) : null;
+  const reminder = remindersOn && !isToday ? nextReminderAt(birthday.originalDate, birthday.importance, new Date(), birthday.earlyLead) : null;
 
   return (
     <Animated.View entering={FadeInDown.duration(360)}>

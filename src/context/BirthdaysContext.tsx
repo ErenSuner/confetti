@@ -7,13 +7,21 @@ import { describeLoadError } from '@/utils/loadError';
 import { useUndo } from './UndoContext';
 import { loadBirthdays, newId, saveBirthdays, type StoredBirthday } from '@/utils/birthdayStore';
 import { mergeBackup, parseBackup, serializeBackup } from '@/utils/backup';
-import { Importance, importanceFromNudges, nudgesForImportance } from '@/utils/importance';
+import {
+  earlyLeadFromNudges,
+  type EarlyLead,
+  type Importance,
+  importanceFromNudges,
+  nudgesForImportance,
+} from '@/utils/importance';
 import i18n from '@/lib/i18n';
 
 type BirthdayInput = {
   name: string;
   date: string; // YYYY-MM-DD (year 1000 = skipped)
   importance: Importance;
+  // Only meaningful when importance is high.
+  earlyLead?: EarlyLead;
 };
 
 export type RestoreResult = { added: number; skipped: number };
@@ -48,6 +56,7 @@ function mapRow(row: StoredBirthday): SimpleBirthday {
     name: row.name,
     originalDate: row.date,
     importance: importanceFromNudges(row.nudges),
+    earlyLead: earlyLeadFromNudges(row.nudges),
     date: formattedDate,
     daysAway,
     turningAge,
@@ -155,7 +164,7 @@ export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
             id: newId(),
             name: data.name,
             date: data.date,
-            nudges: nudgesForImportance(data.importance),
+            nudges: nudgesForImportance(data.importance, data.earlyLead),
           },
         ],
         result: undefined,
@@ -174,7 +183,14 @@ export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
                 ...row,
                 ...(data.name !== undefined && { name: data.name }),
                 ...(data.date !== undefined && { date: data.date }),
-                ...(data.importance !== undefined && { nudges: nudgesForImportance(data.importance) }),
+                // Importance and the early lead are written together: either
+                // one alone keeps what the row already says about the other.
+                ...((data.importance !== undefined || data.earlyLead !== undefined) && {
+                  nudges: nudgesForImportance(
+                    data.importance ?? importanceFromNudges(row.nudges),
+                    data.earlyLead ?? earlyLeadFromNudges(row.nudges),
+                  ),
+                }),
               },
         ),
         result: undefined,

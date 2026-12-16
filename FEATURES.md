@@ -42,7 +42,8 @@ One object.
 - **Name**: free text. Whatever the user calls this person.
 - **Date**: day and month, required. Year optional; without it there is no age.
 - **Importance**: one of three levels. It decides how much warning the reminder
-  gives.
+  gives. An important birthday also has a first-reminder lead: one, two or
+  three weeks, or a month.
 
 Nothing else. No photo, no emoji, no relationship, no phone number, no notes.
 Anything the user wants to remember beyond the date belongs in a different app.
@@ -72,10 +73,10 @@ whatever else is set. Importance adds one earlier warning:
 | Importance | Reminder |
 |---|---|
 | Low | On the morning of the day |
-| Medium | Three days before, and on the day |
-| High | A week before, and on the day |
+| Medium | Three days before, and on the morning of the day |
+| Important | The chosen first reminder (1, 2 or 3 weeks, or a month before), a week before, three days before, at 00:00 as the day begins, and on the morning of the day |
 
-Reminders arrive at 09:00 local time. They are scheduled on the device; nothing
+Reminders arrive at 09:00 local time, except the 00:00 one. They are scheduled on the device; nothing
 is pushed from a server. There is a master switch in settings to turn them off
 entirely, and a warning if the operating system has denied permission.
 

@@ -13,6 +13,7 @@ import { Txt } from '@/components/Txt';
 import { useBirthdays } from '@/context/BirthdaysContext';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
+import { DEFAULT_EARLY_LEAD } from '@/utils/importance';
 
 export default function EditBirthday() {
   const { t } = useTranslation();
@@ -59,6 +60,7 @@ export default function EditBirthday() {
         name: birthday.name,
         date: fromStoredDate(birthday.originalDate),
         importance: birthday.importance,
+        earlyLead: birthday.importance === 'high' ? (birthday.earlyLead ?? DEFAULT_EARLY_LEAD) : DEFAULT_EARLY_LEAD,
       }}
       onSave={(saved) => updateBirthday(birthday.id, saved)}
       footer={
