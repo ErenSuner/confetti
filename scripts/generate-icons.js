@@ -1,8 +1,8 @@
 // Draws Kindred's icon set.
 //
 // The app shipped with create-expo-app's blue Expo logo in every slot. This
-// replaces all of them with one mark — a candle flame, the thing the whole
-// palette is named after — rendered at each size the platforms ask for.
+// replaces all of them with one mark, a birthday candle flame in calendar red
+// on a white leaf, rendered at each size the platforms ask for.
 //
 // It is plain Node with no dependencies: the shape is an implicit function, and
 // the PNG is encoded by hand on top of zlib. That is deliberate. An icon set
@@ -20,15 +20,29 @@ const path = require('path');
 const zlib = require('zlib');
 
 // Straight from src/theme/tokens.ts. Keep them in step.
-const LINEN = [0xf6, 0xf3, 0xea]; // bg
-const FLAME_BOTTOM = [0xed, 0xa3, 0x3d]; // flame (light)
-const FLAME_TOP = [0xf0, 0xb0, 0x54]; // flame (dark theme) — the lighter tip
+const LEAF = [0xff, 0xff, 0xff]; // surface: the white calendar leaf
+const RED = [0xd7, 0x31, 0x2e]; // accent (light): calendar red
+const INK = [0x1d, 0x1d, 0x20]; // inverse (light)
+const INK_DARK = [0xf2, 0xf2, 0xf3]; // inverse (dark)
 const BLACK = [0x00, 0x00, 0x00];
 const WHITE = [0xff, 0xff, 0xff];
 
 // How wide the flame is relative to its height. Taller than wide, or it reads
 // as a raindrop.
 const WIDTH_RATIO = 0.28;
+
+// The mark is a candle: the flame on top, a gap, then the stick. A red flame on
+// its own reads as a drop of blood; the stick is what makes it a candle. These
+// are fractions of the whole mark's height.
+const FLAME_SHARE = 0.5;
+const GAP_SHARE = 0.04;
+const STICK_WIDTH_SHARE = 0.2;
+const STICK_CORNER_SHARE = 0.035;
+
+function markWidth(height) {
+  const flameWidth = 2 * height * FLAME_SHARE * WIDTH_RATIO;
+  return Math.max(flameWidth, height * STICK_WIDTH_SHARE);
+}
 
 // Samples per pixel per axis. Four is enough to hide the stair-stepping at 48px,
 // which is the smallest size anything here is drawn at.
@@ -64,6 +78,37 @@ function flame({ tipX, tipY, height }) {
   };
 }
 
+// The stick: a rectangle with rounded corners, centred under the flame.
+function stick({ centreX, top, bottom, width, corner }) {
+  const left = centreX - width / 2;
+  const right = centreX + width / 2;
+
+  return function inside(x, y) {
+    if (x < left || x > right || y < top || y > bottom) return false;
+    // Inside the corner squares, only the quarter circle counts.
+    const cx = x < left + corner ? left + corner : x > right - corner ? right - corner : x;
+    const cy = y < top + corner ? top + corner : y > bottom - corner ? bottom - corner : y;
+    const dx = x - cx;
+    const dy = y - cy;
+    return dx * dx + dy * dy <= corner * corner;
+  };
+}
+
+// The whole mark, `height` tall with its top at `topY`.
+function candle({ centreX, topY, height }) {
+  const flameHeight = height * FLAME_SHARE;
+  return {
+    flame: flame({ tipX: centreX, tipY: topY, height: flameHeight }),
+    stick: stick({
+      centreX,
+      top: topY + flameHeight + height * GAP_SHARE,
+      bottom: topY + height,
+      width: height * STICK_WIDTH_SHARE,
+      corner: height * STICK_CORNER_SHARE,
+    }),
+  };
+}
+
 // ---------------------------------------------------------------- rendering
 
 function lerp(a, b, t) {
@@ -71,28 +116,34 @@ function lerp(a, b, t) {
 }
 
 // One image. `ground` fills every pixel and makes the result opaque; without it
-// the flame is drawn on transparency. `tint` overrides the gradient with a flat
-// colour, which is what the monochrome and notification variants need.
-function draw({ width, height, tipY, flameHeight, ground, tint }) {
+// the mark is drawn on transparency. Flat colours only: `flameColour` and
+// `stickColour`, or `tint` for both, which is what the monochrome and
+// notification variants need.
+function draw({ width, height, topY, markHeight, ground, flameColour, stickColour, tint }) {
   const px = Buffer.alloc(width * height * 4);
-  const shape = flame({ tipX: width / 2, tipY, height: flameHeight });
+  const shape = candle({ centreX: width / 2, topY, height: markHeight });
+  const fc = tint ?? flameColour;
+  const sc = tint ?? stickColour;
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      let hits = 0;
+      let flameHits = 0;
+      let stickHits = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
-          if (shape(x + (sx + 0.5) / SS, y + (sy + 0.5) / SS)) hits++;
+          const fx = x + (sx + 0.5) / SS;
+          const fy = y + (sy + 0.5) / SS;
+          if (shape.flame(fx, fy)) flameHits++;
+          else if (shape.stick(fx, fy)) stickHits++;
         }
       }
 
-      const coverage = hits / (SS * SS);
+      // The two parts never overlap, so their coverages simply add.
+      const cf = flameHits / (SS * SS);
+      const cs = stickHits / (SS * SS);
+      const coverage = cf + cs;
+      const mark = coverage > 0 ? lerp(sc, fc, cf / coverage) : fc;
       const i = (y * width + x) * 4;
-
-      // Down the flame rather than down the canvas, so the gradient reads the
-      // same however much padding a given size happens to have.
-      const t = Math.min(1, Math.max(0, (y - tipY) / flameHeight));
-      const mark = tint ?? lerp(FLAME_TOP, FLAME_BOTTOM, t);
 
       if (ground) {
         const blended = lerp(ground, mark, coverage);
@@ -179,10 +230,10 @@ const OUT = path.join(__dirname, '..', 'assets', 'images');
 // other extreme — a 24dp status bar slot where anything but a nearly
 // full-bleed mark disappears.
 const SIZES = [
-  { file: 'icon.png', size: 1024, scale: 0.6, ground: LINEN },
-  { file: 'favicon.png', size: 48, scale: 0.72, ground: LINEN },
-  { file: 'android-icon-foreground.png', size: 512, scale: 0.5 },
-  { file: 'android-icon-monochrome.png', size: 432, scale: 0.5, tint: BLACK },
+  { file: 'icon.png', size: 1024, scale: 0.68, ground: LEAF },
+  { file: 'favicon.png', size: 48, scale: 0.78, ground: LEAF },
+  { file: 'android-icon-foreground.png', size: 512, scale: 0.58 },
+  { file: 'android-icon-monochrome.png', size: 432, scale: 0.58, tint: BLACK },
   { file: 'notification-icon.png', size: 96, scale: 0.84, tint: WHITE },
 ];
 
@@ -218,33 +269,44 @@ function report(file, image) {
 
 function main() {
   for (const { file, size, scale, ground, tint } of SIZES) {
-    const flameHeight = size * scale;
+    const markHeight = size * scale;
     const image = draw({
       width: size,
       height: size,
-      tipY: (size - flameHeight) / 2,
-      flameHeight,
+      topY: (size - markHeight) / 2,
+      markHeight,
       ground,
+      flameColour: RED,
+      stickColour: INK,
       tint,
     });
     fs.writeFileSync(path.join(OUT, file), encodePNG(image));
     report(file, image);
   }
 
-  // The splash mark is cropped to the flame instead of centred in a square:
+  // The splash mark is cropped to the candle instead of centred in a square:
   // expo-splash-screen scales the file to `imageWidth`, so padding baked into
-  // the image would only make the flame smaller than the number asks for.
+  // the image would only make the candle smaller than the number asks for.
+  // The dark splash needs its own file, or the ink stick vanishes into the
+  // dark background.
   const splashHeight = 256;
   const pad = Math.round(splashHeight * 0.08);
-  const splashWidth = Math.round(splashHeight * WIDTH_RATIO * 2) + pad * 2;
-  const splash = draw({
-    width: splashWidth,
-    height: splashHeight + pad * 2,
-    tipY: pad,
-    flameHeight: splashHeight,
-  });
-  fs.writeFileSync(path.join(OUT, 'splash-icon.png'), encodePNG(splash));
-  report('splash-icon.png', splash);
+  const splashWidth = Math.round(markWidth(splashHeight)) + pad * 2;
+  for (const [file, stickColour] of [
+    ['splash-icon.png', INK],
+    ['splash-icon-dark.png', INK_DARK],
+  ]) {
+    const splash = draw({
+      width: splashWidth,
+      height: splashHeight + pad * 2,
+      topY: pad,
+      markHeight: splashHeight,
+      flameColour: RED,
+      stickColour,
+    });
+    fs.writeFileSync(path.join(OUT, file), encodePNG(splash));
+    report(file, splash);
+  }
 }
 
 main();

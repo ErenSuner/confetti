@@ -1,0 +1,82 @@
+// Backups out, backups in, and what a restore does to a list that already has
+// things in it.
+
+import { BackupFormatError, mergeBackup, parseBackup, serializeBackup } from '@/utils/backup';
+import type { StoredBirthday } from '@/utils/birthdayStore';
+
+const rows: StoredBirthday[] = [
+  { id: 'a', name: 'Ada Lovelace', date: '1815-12-10', nudges: ['1_week', 'day_of'] },
+  { id: 'b', name: 'Şükrü', date: '1000-03-05', nudges: ['day_of'] },
+];
+
+describe('serializeBackup / parseBackup', () => {
+  it('round-trips names, dates and importance', () => {
+    const text = serializeBackup(rows, new Date('2026-12-16T10:00:00Z'));
+    expect(parseBackup(text)).toEqual([
+      { name: 'Ada Lovelace', date: '1815-12-10', importance: 'high' },
+      { name: 'Şükrü', date: '1000-03-05', importance: 'low' },
+    ]);
+  });
+
+  it('reads a bare JSON export of the old table', () => {
+    const exported = JSON.stringify([
+      { id: 'uuid-1', user_id: 'u', name: 'Grace', date: '1906-12-09', nudges: ['3_days', 'day_of'] },
+      { name: 'Linus', date: '1969-12-28T00:00:00+00:00', nudges: '{day_of}' },
+    ]);
+    expect(parseBackup(exported)).toEqual([
+      { name: 'Grace', date: '1906-12-09', importance: 'medium' },
+      { name: 'Linus', date: '1969-12-28', importance: 'low' },
+    ]);
+  });
+
+  it('skips entries that cannot be used, and keeps the rest', () => {
+    const text = JSON.stringify({ birthdays: [{ name: '', date: '1990-01-01' }, { name: 'Ok', date: '1990-02-01' }] });
+    expect(parseBackup(text)).toEqual([{ name: 'Ok', date: '1990-02-01', importance: 'medium' }]);
+  });
+
+  it('refuses text that is not a backup', () => {
+    expect(() => parseBackup('hello')).toThrow(BackupFormatError);
+    expect(() => parseBackup('{"birthdays": []}')).toThrow(BackupFormatError);
+    expect(() => parseBackup('{"something": 1}')).toThrow(BackupFormatError);
+  });
+});
+
+describe('mergeBackup', () => {
+  let n = 0;
+  const makeId = () => `new-${++n}`;
+
+  it('adds what is missing and leaves what is there alone', () => {
+    const { rows: merged, added, skipped } = mergeBackup(
+      rows,
+      [
+        { name: 'ada lovelace', date: '1815-12-10', importance: 'low' },
+        { name: 'Grace', date: '1906-12-09', importance: 'medium' },
+      ],
+      makeId,
+    );
+    expect(added).toBe(1);
+    expect(skipped).toBe(1);
+    expect(merged).toHaveLength(3);
+    expect(merged[0]).toBe(rows[0]);
+    expect(merged[2]).toEqual({ id: 'new-1', name: 'Grace', date: '1906-12-09', nudges: ['3_days', 'day_of'] });
+  });
+
+  it('adds nothing the second time the same backup is restored', () => {
+    const entries = parseBackup(serializeBackup(rows));
+    const { added, skipped } = mergeBackup(rows, entries, makeId);
+    expect(added).toBe(0);
+    expect(skipped).toBe(2);
+  });
+
+  it('does not add one backup entry twice', () => {
+    const { added } = mergeBackup(
+      [],
+      [
+        { name: 'Grace', date: '1906-12-09', importance: 'medium' },
+        { name: 'Grace', date: '1906-12-09', importance: 'medium' },
+      ],
+      makeId,
+    );
+    expect(added).toBe(1);
+  });
+});

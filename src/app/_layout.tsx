@@ -1,36 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { LogBox, Platform, View } from 'react-native';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Notifications from 'expo-notifications';
-import i18n from '../lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   useFonts,
-  Fraunces_500Medium,
-  Fraunces_600SemiBold,
-} from '@expo-google-fonts/fraunces';
-import {
-  Figtree_400Regular,
-  Figtree_500Medium,
-  Figtree_600SemiBold,
-  Figtree_700Bold,
-} from '@expo-google-fonts/figtree';
+  BarlowCondensed_500Medium,
+  BarlowCondensed_600SemiBold,
+  BarlowCondensed_700Bold,
+} from '@expo-google-fonts/barlow-condensed';
+import i18n from '@/lib/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
-import { BirthdaysProvider } from '@/context/BirthdaysContext';
+import { BirthdaysProvider, useBirthdays } from '@/context/BirthdaysContext';
 import { NotificationSync } from '@/components/NotificationSync';
-import { AuthLinkHandler } from '@/components/AuthLinkHandler';
 import { UndoProvider } from '@/context/UndoContext';
 import { UndoSnackbar } from '@/components/UndoSnackbar';
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { HeldNotice } from '@/components/HeldNotice';
-import { Sentry } from '@/lib/sentry';
-
-import { Platform, LogBox } from 'react-native';
 
 LogBox.ignoreLogs([
   'expo-notifications: Android Push notifications',
@@ -42,86 +32,52 @@ SplashScreen.preventAutoHideAsync();
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowAlert: true,
       shouldPlaySound: true,
-      shouldSetBadge: true,
+      // No badge: nothing in this app is ever "unread" or overdue.
+      shouldSetBadge: false,
       shouldShowBanner: true,
       shouldShowList: true,
-    } as any),
+    }),
   });
 }
 
-function RootLayoutNav() {
-  const { user, loading } = useAuth();
+function Navigation() {
   const { c } = useTheme();
-  const router = useRouter();
-  const segments = useSegments();
+  const { loading } = useBirthdays();
 
+  // The splash stays up until the list has been read from the phone, so the
+  // first frame is the real home screen rather than a flash of the empty one.
   useEffect(() => {
-    if (loading) return;
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
 
-    const seg0 = (segments as any)[0];
-    const inAuthGroup = seg0 === '(auth)';
-    const onIndex = (segments as any).length === 0 || seg0 === 'index' || seg0 === '';
-
-    // Where a link from an email lands. Nobody following one is signed in yet at
-    // the moment it opens — the link is what creates the session — so this guard
-    // has to stay out of the way in both directions: it used to throw the
-    // signed-out arrival back to the welcome screen, and then, a beat later,
-    // pull the now-signed-in one to home before <AuthLinkHandler> could send
-    // them to the new-password screen they came for. The route redirects itself
-    // once the link has been read.
-    const onAuthLanding = seg0 === 'auth';
-    // Reached only through a recovery link, which brings its own session.
-    const onPasswordReset = seg0 === 'settings' && (segments as any)[1] === 'new-password';
-
-    if (!user) {
-      // Not signed in: anything behind the wall bounces back to the welcome screen.
-      if (!inAuthGroup && !onIndex && !onAuthLanding && !onPasswordReset) {
-        router.replace('/');
-      }
-    } else {
-      // Signed in: the welcome and auth screens have nothing left to say.
-      if ((inAuthGroup || onIndex) && !onAuthLanding) {
-        router.replace('/home');
-      }
-    }
-  }, [user, loading, segments]);
-
-  if (loading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: c.bg }}>
-        <ActivityIndicator size="large" color={c.flame} />
-      </View>
-    );
-  }
+  if (loading) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
   return (
     <Stack
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: c.bg },
-        animation: 'fade',
+        animation: 'default',
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="home" />
-      <Stack.Screen name="auth/confirm" />
-      <Stack.Screen name="settings/index" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="settings/profile" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="settings/security" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="settings/help" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="settings/new-password" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="settings/feedback" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="birthday/add" options={{ animation: 'slide_from_bottom' }} />
-      <Stack.Screen name="birthday/edit/[id]" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="settings/index" />
+      <Stack.Screen name="settings/backup" />
+      <Stack.Screen
+        name="birthday/new"
+        options={{ presentation: 'modal', animation: Platform.OS === 'android' ? 'slide_from_bottom' : 'default' }}
+      />
+      <Stack.Screen
+        name="birthday/[id]"
+        options={{ presentation: 'modal', animation: Platform.OS === 'android' ? 'slide_from_bottom' : 'default' }}
+      />
     </Stack>
   );
 }
 
 function ThemedApp() {
-  const { mode } = useTheme();
+  const { c, mode } = useTheme();
   const insets = useSafeAreaInsets();
   // Some strings come from util funcs that read i18n.t at compute time and
   // aren't subscribed to language changes, so they stay stale until a remount.
@@ -132,20 +88,19 @@ function ThemedApp() {
     i18n.on('languageChanged', onChange);
     return () => i18n.off('languageChanged', onChange);
   }, []);
+
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <NotificationSync />
-      <AuthLinkHandler />
-      <RootLayoutNav key={lang} />
+      <Navigation key={lang} />
       <HeldNotice />
       <UndoSnackbar />
 
       {/* Android draws edge to edge from SDK 54 on, so the system navigation
-          bar is transparent and the screen's own content scrolls underneath it.
-          The platform APIs for colouring it are no-ops under edge-to-edge, so
-          the strip is painted here — last, over everything, and untouchable.
-          Screens clear it through their own bottom inset. */}
+          bar is transparent and content scrolls underneath it. A strip in the
+          screen colour sits over that area so the bar reads as part of the
+          page. Screens clear it through their own bottom inset. */}
       {Platform.OS === 'android' && insets.bottom > 0 && (
         <View
           pointerEvents="none"
@@ -155,7 +110,7 @@ function ThemedApp() {
             right: 0,
             bottom: 0,
             height: insets.bottom,
-            backgroundColor: '#000000',
+            backgroundColor: c.bg,
           }}
         />
       )}
@@ -164,21 +119,14 @@ function ThemedApp() {
 }
 
 function RootLayout() {
-  const [loaded] = useFonts({
-    Fraunces_500Medium,
-    Fraunces_600SemiBold,
-    Figtree_400Regular,
-    Figtree_500Medium,
-    Figtree_600SemiBold,
-    Figtree_700Bold,
+  const [fontsLoaded, fontError] = useFonts({
+    BarlowCondensed_500Medium,
+    BarlowCondensed_600SemiBold,
+    BarlowCondensed_700Bold,
   });
 
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync();
-  }, [loaded]);
-
-  useEffect(() => {
-    async function reqPerm() {
+    async function prepareNotifications() {
       if (Platform.OS === 'web') return;
       try {
         // Android 8+ ignores importance/sound unless a channel exists; without
@@ -186,9 +134,9 @@ function RootLayout() {
         // before requesting permission so the very first notification uses it.
         if (Platform.OS === 'android') {
           await Notifications.setNotificationChannelAsync('reminders', {
-            name: 'Reminders',
+            name: i18n.t('notif_channel'),
             importance: Notifications.AndroidImportance.HIGH,
-            lightColor: '#EDA33D',
+            lightColor: '#D7312E',
           });
         }
         const { status } = await Notifications.getPermissionsAsync();
@@ -199,33 +147,31 @@ function RootLayout() {
         console.warn('Could not request notification permissions', e);
       }
     }
-    reqPerm();
+    prepareNotifications();
   }, []);
 
   useEffect(() => {
     AsyncStorage.getItem('app_language').then((lang) => {
-      if (lang) {
-        i18n.changeLanguage(lang);
-      }
+      if (lang) i18n.changeLanguage(lang);
     });
   }, []);
 
-  if (!loaded) return null;
+  // A font that fails to load falls back to the system face; that is no
+  // reason to keep the app closed.
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     // Outside the providers, so a crash in any of them is caught too.
     <AppErrorBoundary>
       <ThemeProvider>
-        <AuthProvider>
-          <UndoProvider>
-            <BirthdaysProvider>
-              <ThemedApp />
-            </BirthdaysProvider>
-          </UndoProvider>
-        </AuthProvider>
+        <UndoProvider>
+          <BirthdaysProvider>
+            <ThemedApp />
+          </BirthdaysProvider>
+        </UndoProvider>
       </ThemeProvider>
     </AppErrorBoundary>
   );
 }
 
-export default Sentry.wrap(RootLayout);
+export default RootLayout;

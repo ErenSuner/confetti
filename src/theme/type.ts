@@ -1,81 +1,71 @@
-import { TextStyle } from 'react-native';
+import { Platform, TextStyle } from 'react-native';
 
-// Font family keys map to loaded @expo-google-fonts assets (see _layout.tsx).
-// Fraunces carries the voice (warm, bookish); Figtree does the quiet work.
+// Two voices. Words are set in the phone's own typeface — San Francisco on
+// iOS, Roboto on Android — so the app reads as part of the phone rather than a
+// website inside it. Numbers are set in Barlow Condensed, the tall narrow
+// figures a desk calendar prints its days in. The two never mix in one line.
+//
+// Font keys map to the assets loaded in src/app/_layout.tsx.
 export const fonts = {
-  frauncesMedium: 'Fraunces_500Medium',
-  frauncesSemiBold: 'Fraunces_600SemiBold',
-  figtreeRegular: 'Figtree_400Regular',
-  figtreeMedium: 'Figtree_500Medium',
-  figtreeSemiBold: 'Figtree_600SemiBold',
-  figtreeBold: 'Figtree_700Bold',
+  numeralMedium: 'BarlowCondensed_500Medium',
+  numeralSemiBold: 'BarlowCondensed_600SemiBold',
+  numeralBold: 'BarlowCondensed_700Bold',
 } as const;
 
+// Android pads text with room for accents above and below the line box,
+// which pushes condensed figures off their baseline. Off for numerals only.
+const tightNumerals: TextStyle = Platform.select({
+  android: { includeFontPadding: false },
+  default: {},
+}) as TextStyle;
+
 export const type = {
-  /** Screen titles. */
-  display: {
-    fontFamily: fonts.frauncesSemiBold,
-    fontSize: 32,
-    lineHeight: 38,
-    letterSpacing: -0.5,
+  /** The one title on a main screen. */
+  largeTitle: { fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 },
+  /** Names on the leaf; titles of pushed screens. */
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
+  /** A row's primary line. */
+  headline: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
+  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
+  bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  callout: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
+  calloutStrong: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  /** Secondary lines, section footers. */
+  footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  footnoteStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  /** Section titles above grouped lists. Sentence case, never capitals. */
+  section: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  caption: { fontSize: 12, lineHeight: 15, fontWeight: '500' },
+
+  /** The day on the calendar leaf. */
+  numeralHero: {
+    fontFamily: fonts.numeralSemiBold,
+    fontSize: 136,
+    lineHeight: 136,
+    letterSpacing: -2,
+    ...tightNumerals,
   },
-  /** Hero moments — a name on a dark card, a welcome line. */
-  title: {
-    fontFamily: fonts.frauncesSemiBold,
-    fontSize: 25,
-    lineHeight: 31,
-    letterSpacing: -0.25,
-  },
-  /** Section and card headings. */
-  heading: {
-    fontFamily: fonts.frauncesMedium,
-    fontSize: 20,
-    lineHeight: 26,
-  },
-  /** Countdown numerals and dates that deserve warmth. */
-  num: {
-    fontFamily: fonts.frauncesSemiBold,
-    fontSize: 17,
-    lineHeight: 22,
-  },
-  body: {
-    fontFamily: fonts.figtreeRegular,
-    fontSize: 16,
-    lineHeight: 23,
-  },
-  bodyMed: {
-    fontFamily: fonts.figtreeMedium,
-    fontSize: 16,
-    lineHeight: 23,
-  },
-  bodySemi: {
-    fontFamily: fonts.figtreeSemiBold,
-    fontSize: 16,
-    lineHeight: 23,
-  },
-  sub: {
-    fontFamily: fonts.figtreeRegular,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  subMed: {
-    fontFamily: fonts.figtreeMedium,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  /** Buttons, chips, tab labels. */
-  label: {
-    fontFamily: fonts.figtreeSemiBold,
-    fontSize: 13,
-    lineHeight: 18,
+  /** The month at the head of the leaf. */
+  leafMonth: {
+    fontFamily: fonts.numeralSemiBold,
+    fontSize: 24,
+    lineHeight: 28,
     letterSpacing: 0.2,
+    ...tightNumerals,
   },
-  /** Tiny uppercase wayfinding. Pair with textTransform in Txt. */
-  eyebrow: {
-    fontFamily: fonts.figtreeBold,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 1.3,
+  /** The day in a list row's date column. */
+  numeral: {
+    fontFamily: fonts.numeralSemiBold,
+    fontSize: 28,
+    lineHeight: 30,
+    ...tightNumerals,
+  },
+  /** Countdowns beside a row. */
+  numeralSmall: {
+    fontFamily: fonts.numeralMedium,
+    fontSize: 20,
+    lineHeight: 24,
+    ...tightNumerals,
   },
 } satisfies Record<string, TextStyle>;
 

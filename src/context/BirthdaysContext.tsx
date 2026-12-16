@@ -1,12 +1,12 @@
 import type { SimpleBirthday } from '@/data/mock';
-import { supabase } from '@/lib/supabase';
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { useAuth } from './AuthContext';
-import { getNextOccurrence } from '@/utils/dates';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { getNextOccurrence, toISODate } from '@/utils/dates';
 import { YEARLY } from '@/utils/recurrence';
 import { describeLoadError } from '@/utils/loadError';
 import { useUndo } from './UndoContext';
-import { cacheKey, readCache, writeCache } from '@/utils/cache';
+import { loadBirthdays, newId, saveBirthdays, type StoredBirthday } from '@/utils/birthdayStore';
+import { mergeBackup, parseBackup, serializeBackup } from '@/utils/backup';
 import { Importance, importanceFromNudges, nudgesForImportance } from '@/utils/importance';
 import i18n from '@/lib/i18n';
 
@@ -16,6 +16,8 @@ type BirthdayInput = {
   importance: Importance;
 };
 
+export type RestoreResult = { added: number; skipped: number };
+
 type BirthdaysContextValue = {
   birthdays: SimpleBirthday[];
   loading: boolean;
@@ -23,18 +25,23 @@ type BirthdaysContextValue = {
   addBirthday: (data: BirthdayInput) => Promise<void>;
   updateBirthday: (id: string, data: Partial<BirthdayInput>) => Promise<void>;
   deleteBirthday: (id: string) => Promise<void>;
-  // Hides the birthday immediately and offers an undo before it reaches the database.
+  // Hides the birthday immediately and offers an undo before it is removed.
   deleteBirthdayWithUndo: (birthday: SimpleBirthday) => void;
   refreshBirthdays: () => Promise<void>;
   getBirthday: (id: string) => SimpleBirthday | undefined;
+  // The whole list as backup text, ready to share.
+  exportBackup: () => string;
+  // Adds what a pasted backup holds. Throws BackupFormatError for text that is
+  // not one, and a storage error when the result could not be written.
+  importBackup: (text: string) => Promise<RestoreResult>;
 };
 
 const BirthdaysContext = createContext<BirthdaysContextValue | null>(null);
 
 // A birthday is a yearly cycle that counts an age. The countdown is worked out
 // on every read rather than stored, so a list left open overnight is correct
-// again the moment it refreshes.
-function mapRow(row: any): SimpleBirthday {
+// again the moment the day turns.
+function mapRow(row: StoredBirthday): SimpleBirthday {
   const { formattedDate, daysAway, turningAge } = getNextOccurrence(row.date, YEARLY, true);
   return {
     id: row.id,
@@ -47,9 +54,20 @@ function mapRow(row: any): SimpleBirthday {
   };
 }
 
+function msUntilTomorrow(): number {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+  return next.getTime() - now.getTime();
+}
+
 export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const [birthdays, setBirthdays] = useState<SimpleBirthday[]>([]);
+  const { stage } = useUndo();
+
+  // The rows exactly as stored. Null until a load has succeeded: writing
+  // before then could replace a list that simply has not been read yet.
+  const rowsRef = useRef<StoredBirthday[] | null>(null);
+  const [rows, setRows] = useState<StoredBirthday[]>([]);
+
   // True until the first load settles, one way or the other. It starts true
   // rather than false because "nothing yet" and "nothing at all" are different
   // answers, and NotificationSync acts on the difference: a single frame of
@@ -57,112 +75,150 @@ export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
-  const { stage } = useUndo();
-  const birthdaysRef = useRef<SimpleBirthday[]>([]);
 
-  // Rows in, sorted birthdays out — used by both the network and the cache so
-  // countdowns are always recomputed from today.
-  const applyRows = (rows: any[]) => {
-    const mapped = rows.map(mapRow).sort((a, b) => a.daysAway - b.daysAway);
-    setBirthdays(mapped);
-    birthdaysRef.current = mapped;
-  };
+  // What the countdowns are measured from, and the language their dates are
+  // written in. Either changing means every row is mapped again.
+  const [today, setToday] = useState(() => toISODate(new Date()));
+  const [language, setLanguage] = useState(i18n.language);
 
-  const hydrateFromCache = async (userId: string) => {
-    const cached = await readCache<any[]>(cacheKey('simple_birthdays', userId));
-    if (!cached?.rows?.length) return;
-    if (birthdaysRef.current.length === 0) applyRows(cached.rows);
-  };
+  // Writes run one after another, each starting from the list the last one
+  // left. Two overlapping writes would otherwise both start from the same list
+  // and the second would undo the first.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  const refreshBirthdays = async () => {
-    if (!user) {
-      setBirthdays([]);
-      setLoadError(null);
-      return;
-    }
+  const refreshBirthdays = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from('simple_birthdays')
-        .select('id, name, date, nudges');
-
-      if (error) throw error;
-      if (!data) return;
-
-      applyRows(data);
+      const loaded = await loadBirthdays();
+      rowsRef.current = loaded;
+      setRows(loaded);
       setLoadError(null);
-      writeCache(cacheKey('simple_birthdays', user.id), data);
     } catch (err) {
-      console.error('Error fetching birthdays:', err);
-      setLoadError(describeLoadError(err, "Couldn't reach the server. Showing your saved copy."));
+      console.error('Could not read birthdays:', err);
+      setLoadError(describeLoadError(err));
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (user) {
-      setLoading(true);
-      hydrateFromCache(user.id).finally(() => {
-        refreshBirthdays().finally(() => setLoading(false));
+    refreshBirthdays().finally(() => setLoading(false));
+  }, [refreshBirthdays]);
+
+  // The day can turn while the app sits open or in the background. Checked on
+  // every return to the foreground, and at midnight while it stays open.
+  useEffect(() => {
+    const check = () => setToday(toISODate(new Date()));
+    let timer = setTimeout(function tick() {
+      check();
+      timer = setTimeout(tick, msUntilTomorrow());
+    }, msUntilTomorrow());
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    const onChange = (next: string) => setLanguage(next);
+    i18n.on('languageChanged', onChange);
+    return () => i18n.off('languageChanged', onChange);
+  }, []);
+
+  // Runs one change against the stored list. The list on screen only moves
+  // once the write has landed, so a failed save leaves it as it was.
+  const mutate = useCallback(<T,>(change: (current: StoredBirthday[]) => { rows: StoredBirthday[]; result: T }) => {
+    const run = queue.current.catch(() => {}).then(async () => {
+      if (rowsRef.current === null) {
+        // The first load failed. Try once more rather than writing blind.
+        const loaded = await loadBirthdays();
+        rowsRef.current = loaded;
+        setRows(loaded);
+        setLoadError(null);
+      }
+      const { rows: next, result } = change(rowsRef.current);
+      await saveBirthdays(next);
+      rowsRef.current = next;
+      setRows(next);
+      return result;
+    });
+    queue.current = run;
+    return run;
+  }, []);
+
+  const addBirthday = useCallback(
+    async (data: BirthdayInput) => {
+      await mutate((current) => ({
+        rows: [
+          ...current,
+          {
+            id: newId(),
+            name: data.name,
+            date: data.date,
+            nudges: nudgesForImportance(data.importance),
+          },
+        ],
+        result: undefined,
+      }));
+    },
+    [mutate],
+  );
+
+  const updateBirthday = useCallback(
+    async (id: string, data: Partial<BirthdayInput>) => {
+      await mutate((current) => ({
+        rows: current.map((row) =>
+          row.id !== id
+            ? row
+            : {
+                ...row,
+                ...(data.name !== undefined && { name: data.name }),
+                ...(data.date !== undefined && { date: data.date }),
+                ...(data.importance !== undefined && { nudges: nudgesForImportance(data.importance) }),
+              },
+        ),
+        result: undefined,
+      }));
+    },
+    [mutate],
+  );
+
+  const deleteBirthday = useCallback(
+    async (id: string) => {
+      await mutate((current) => ({ rows: current.filter((row) => row.id !== id), result: undefined }));
+    },
+    [mutate],
+  );
+
+  const importBackup = useCallback(
+    async (text: string) => {
+      const entries = parseBackup(text);
+      return mutate((current) => {
+        const merged = mergeBackup(current, entries);
+        return { rows: merged.rows, result: { added: merged.added, skipped: merged.skipped } };
       });
-    } else {
-      setBirthdays([]);
-      setLoadError(null);
-      // Signed out is a settled answer too: there is nothing to load and
-      // nothing to wait for.
-      setLoading(false);
-    }
-  }, [user]);
+    },
+    [mutate],
+  );
 
-  const addBirthday = async (data: BirthdayInput) => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const { error } = await supabase.from('simple_birthdays').insert({
-        user_id: user.id,
-        name: data.name,
-        date: data.date,
-        nudges: nudgesForImportance(data.importance),
-      });
-      if (error) throw error;
-      await refreshBirthdays();
-    } catch (err) {
-      console.error('Error adding birthday:', err);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
+  const exportBackup = useCallback(() => serializeBackup(rowsRef.current ?? []), []);
 
-  const updateBirthday = async (id: string, data: Partial<BirthdayInput>) => {
-    if (!user) return;
-    try {
-      const updates: Record<string, unknown> = {};
-      if (data.name !== undefined) updates.name = data.name;
-      if (data.date !== undefined) updates.date = data.date;
-      if (data.importance !== undefined) updates.nudges = nudgesForImportance(data.importance);
-
-      const { error } = await supabase.from('simple_birthdays').update(updates).eq('id', id);
-      if (error) throw error;
-      await refreshBirthdays();
-    } catch (err) {
-      console.error('Error updating birthday:', err);
-      throw err;
-    }
-  };
-
-  const deleteBirthday = async (id: string) => {
-    if (!user) return;
-    try {
-      const { error } = await supabase.from('simple_birthdays').delete().eq('id', id);
-      if (error) throw error;
-      await refreshBirthdays();
-    } catch (err) {
-      console.error('Error deleting birthday:', err);
-      throw err;
-    }
-  };
+  const birthdays = useMemo(
+    () =>
+      rows
+        .map(mapRow)
+        .sort((a, b) => a.daysAway - b.daysAway || a.name.localeCompare(b.name)),
+    // `today` and `language` are not read here directly: mapRow reads the clock
+    // and the language, and these are what tell it to read them again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, today, language],
+  );
 
   // Staged deletions read as gone everywhere while the undo window is open.
-  const visibleBirthdays = birthdays.filter((b) => !hiddenIds.includes(b.id));
+  const visibleBirthdays = useMemo(
+    () => birthdays.filter((b) => !hiddenIds.includes(b.id)),
+    [birthdays, hiddenIds],
+  );
 
   const deleteBirthdayWithUndo = (birthday: SimpleBirthday) => {
     setHiddenIds((prev) => [...prev, birthday.id]);
@@ -193,6 +249,8 @@ export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
         deleteBirthdayWithUndo,
         refreshBirthdays,
         getBirthday,
+        exportBackup,
+        importBackup,
       }}
     >
       {children}

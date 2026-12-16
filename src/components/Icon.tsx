@@ -1,16 +1,18 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '@/theme/ThemeContext';
 
+export type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
 type Props = {
-  name: React.ComponentProps<typeof MaterialIcons>['name'];
+  name: IconName;
   size?: number;
   color?: string;
-  style?: React.ComponentProps<typeof MaterialIcons>['style'];
+  style?: React.ComponentProps<typeof Ionicons>['style'];
 };
 
-// Thin wrapper so screens read like the source markup (Material Symbols names,
-// hyphenated for @expo/vector-icons).
-export function Icon({ name, size = 24, color, style }: Props) {
+// Ionicons, in their outline cut: thin strokes that sit with the system
+// typeface instead of competing with it.
+export function Icon({ name, size = 22, color, style }: Props) {
   const { c } = useTheme();
-  return <MaterialIcons name={name} size={size} color={color ?? c.text} style={style} />;
+  return <Ionicons name={name} size={size} color={color ?? c.text} style={style} />;
 }

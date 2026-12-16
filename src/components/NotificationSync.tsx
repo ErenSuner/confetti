@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import i18n from '@/lib/i18n';
-import { useAuth } from '@/context/AuthContext';
 import { useBirthdays } from '@/context/BirthdaysContext';
 import { syncBirthdayNotifications } from '@/utils/notifications';
 import { useNotificationPermission } from '@/utils/notificationPermission';
@@ -9,8 +8,7 @@ import { useNotificationPermission } from '@/utils/notificationPermission';
 // the whole list in one call. Mounting this once under the provider keeps that
 // the only place reminders are scheduled from data changes.
 export function NotificationSync() {
-  const { loading: authLoading } = useAuth();
-  const { birthdays, loading } = useBirthdays();
+  const { birthdays, loading, loadError } = useBirthdays();
 
   // Permission is asked for at startup, on its own timeline, and can be given
   // or taken away in system settings long after that. The list does not change
@@ -33,10 +31,14 @@ export function NotificationSync() {
     // everything". Syncing on the way up would wipe the schedule on every cold
     // start and rebuild it a moment later — fine until the app is killed, or
     // the load fails, in the gap.
-    if (authLoading || loading) return;
+    if (loading) return;
+
+    // A list that could not be read is not an empty list. The reminders booked
+    // from the last good one stay where they are.
+    if (loadError) return;
 
     syncBirthdayNotifications(birthdays);
-  }, [birthdays, loading, authLoading, lang, status]);
+  }, [birthdays, loading, loadError, lang, status]);
 
   return null;
 }

@@ -1,17 +1,16 @@
 import { View, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import { Txt } from '@/components/Txt';
-import { Icon } from '@/components/Icon';
 import { useUndo } from '@/context/UndoContext';
-import { useTranslation } from "react-i18next";
 
-// Floats above the tab bar so it survives navigation — deleting from a detail
-// screen pops back to a list, and the offer to undo has to come along.
+// Mounted at the root so it survives navigation — deleting from the edit sheet
+// closes it, and the offer to undo has to come along to the list.
 export function UndoSnackbar() {
-    const { t } = useTranslation();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { c, floatShadow } = useTheme();
   const { pending, undo } = useUndo();
@@ -20,22 +19,25 @@ export function UndoSnackbar() {
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(220)}
-      exiting={FadeOutDown.duration(180)}
+      entering={FadeInDown.duration(200)}
+      exiting={FadeOutDown.duration(160)}
       pointerEvents="box-none"
       style={[styles.wrap, { paddingBottom: insets.bottom + 96 }]}
     >
-      <View style={[styles.bar, { backgroundColor: c.ink }, floatShadow]}>
-        <Icon name="delete-outline" size={18} color={c.onInkMuted} />
-        <Txt variant="subMed" color={c.onInk} style={{ flex: 1 }}>
+      <View style={[styles.bar, { backgroundColor: c.inverse }, floatShadow]} accessibilityLiveRegion="polite">
+        <Txt variant="callout" color={c.onInverse} style={styles.message} numberOfLines={2}>
           {pending.message}
         </Txt>
         <Pressable
           onPress={undo}
-          hitSlop={10}
-          style={({ pressed }) => [styles.undo, pressed && { opacity: 0.7 }]}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t('undo')}
+          style={({ pressed }) => pressed && { opacity: 0.6 }}
         >
-          <Txt variant="label" color={c.flame}>{t('undo')}</Txt>
+          <Txt variant="calloutStrong" color={c.onInverse} style={styles.undo}>
+            {t('undo')}
+          </Txt>
         </Pressable>
       </View>
     </Animated.View>
@@ -48,15 +50,19 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: spacing.containerMobile,
+    paddingHorizontal: spacing.page,
+    alignItems: 'center',
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    borderRadius: radius.md,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    gap: spacing.lg,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 2,
+    width: '100%',
+    maxWidth: 520,
   },
-  undo: { paddingHorizontal: 6, paddingVertical: 2 },
+  message: { flex: 1 },
+  undo: { textDecorationLine: 'underline' },
 });

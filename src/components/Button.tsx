@@ -1,67 +1,58 @@
-import { Pressable, StyleSheet, ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, ViewStyle } from 'react-native';
 import { radius } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import { Txt } from './Txt';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
-type Variant = 'primary' | 'quiet' | 'ghost' | 'danger' | 'dangerSolid';
+type Variant = 'primary' | 'secondary' | 'destructive';
 
 type Props = {
   label: string;
   onPress?: () => void;
   variant?: Variant;
-  icon?: React.ComponentProps<typeof Icon>['name'];
-  iconRight?: React.ComponentProps<typeof Icon>['name'];
+  icon?: IconName;
   style?: ViewStyle;
-  fullWidth?: boolean;
   disabled?: boolean;
-  small?: boolean;
+  busy?: boolean;
 };
 
-// Pill button. One flame-filled primary per screen; everything else stays quiet.
-export function Button({
-  label,
-  onPress,
-  variant = 'primary',
-  icon,
-  iconRight,
-  style,
-  fullWidth,
-  disabled,
-  small,
-}: Props) {
+// One primary per screen, in the heaviest colour there is. Secondary sits on a
+// grey fill and never outweighs it.
+export function Button({ label, onPress, variant = 'primary', icon, style, disabled, busy }: Props) {
   const { c } = useTheme();
-  const looks: Record<Variant, { bg: string; fg: string; border?: string }> = {
-    primary: { bg: c.flame, fg: c.onFlame },
-    quiet: { bg: c.surfaceAlt, fg: c.text },
-    ghost: { bg: 'transparent', fg: c.muted, border: c.lineStrong },
-    danger: { bg: c.dangerWash, fg: c.danger },
-    dangerSolid: { bg: c.danger, fg: '#FFFFFF' },
+  const looks: Record<Variant, { bg: string; fg: string }> = {
+    primary: { bg: c.inverse, fg: c.onInverse },
+    secondary: { bg: c.surfaceAlt, fg: c.text },
+    destructive: { bg: c.dangerWash, fg: c.danger },
   };
   const look = looks[variant];
+  const inactive = disabled || busy;
+
   return (
     <Pressable
-      onPress={disabled ? undefined : onPress}
-      disabled={disabled}
+      onPress={inactive ? undefined : onPress}
+      disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!inactive, busy: !!busy }}
       style={({ pressed }) => [
         styles.btn,
-        small && styles.small,
         { backgroundColor: look.bg },
-        look.border != null && { borderWidth: 1, borderColor: look.border },
-        fullWidth && { alignSelf: 'stretch' },
-        pressed && !disabled && { transform: [{ scale: 0.97 }], opacity: 0.9 },
-        disabled && { opacity: 0.45 },
+        pressed && !inactive && { opacity: 0.8 },
+        disabled && { opacity: 0.4 },
         style,
       ]}
     >
-      {icon && <Icon name={icon} size={small ? 17 : 20} color={look.fg} />}
-      <Txt variant={small ? 'label' : 'bodySemi'} color={look.fg}>
-        {label}
-      </Txt>
-      {iconRight && <Icon name={iconRight} size={small ? 16 : 18} color={look.fg} />}
+      {busy ? (
+        <ActivityIndicator size="small" color={look.fg} />
+      ) : (
+        <>
+          {icon && <Icon name={icon} size={19} color={look.fg} />}
+          <Txt variant="bodyStrong" color={look.fg}>
+            {label}
+          </Txt>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -72,12 +63,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 15,
-    paddingHorizontal: 28,
-    borderRadius: radius.full,
-  },
-  small: {
-    paddingVertical: 9,
-    paddingHorizontal: 16,
+    minHeight: 50,
+    paddingHorizontal: 20,
+    borderRadius: radius.md,
   },
 });

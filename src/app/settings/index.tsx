@@ -1,318 +1,153 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
+import { useClose } from '@/utils/useClose';
 
-import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme, type ThemePref } from '@/theme/ThemeContext';
 import { Txt } from '@/components/Txt';
 import { Icon } from '@/components/Icon';
-import { Button } from '@/components/Button';
-import { Toggle } from '@/components/Toggle';
-import { ScrollPickerModal } from '@/components/ScrollPickerModal';
-import { useAuth } from '@/context/AuthContext';
+import { ListRow, ListSection } from '@/components/List';
+import { BackButton, ScreenHeader } from '@/components/ScreenHeader';
+import { Segmented } from '@/components/Segmented';
 import { useBirthdays } from '@/context/BirthdaysContext';
-import { NUDGES_KEY, REMINDER_HOUR, syncBirthdayNotifications } from '@/utils/notifications';
+import { REMINDER_HOUR, syncBirthdayNotifications } from '@/utils/notifications';
 import { useNotificationPermission } from '@/utils/notificationPermission';
+import { useRemindersEnabled } from '@/utils/reminderPreference';
 
-type RowProps = {
-  icon: React.ComponentProps<typeof Icon>['name'];
-  label: string;
-  sublabel?: string;
-  value?: string;
-  right?: React.ReactNode;
-  last?: boolean;
-  onPress?: () => void;
-};
-
-function Row({ icon, label, sublabel, value, right, last, onPress }: RowProps) {
-  const { c } = useTheme();
+// A labelled control that needs the row's full width: the label above, the
+// control beneath.
+function StackedRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <>
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.surfaceAlt }]}
-      >
-        <View style={styles.rowLeft}>
-          <View style={[styles.rowIcon, { backgroundColor: c.surfaceAlt }]}>
-            <Icon name={icon} size={20} color={c.flameDeep} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt variant="bodyMed">{label}</Txt>
-            {sublabel && (
-              <Txt variant="sub" color={c.muted} style={{ marginTop: 1 }}>
-                {sublabel}
-              </Txt>
-            )}
-          </View>
-        </View>
-        <View style={styles.rowRight}>
-          {right}
-          {value && (
-            <Txt variant="sub" color={c.muted}>
-              {value}
-            </Txt>
-          )}
-          {!right && <Icon name="chevron-right" size={20} color={c.faint} />}
-        </View>
-      </Pressable>
-      {!last && <View style={[styles.divider, { backgroundColor: c.line }]} />}
-    </>
-  );
-}
-
-function SectionTitle({ children }: { children: string }) {
-  const { c } = useTheme();
-  return (
-    <Txt variant="eyebrow" color={c.faint} style={styles.sectionTitle}>
+    <View style={styles.stacked}>
+      <Txt variant="body">{label}</Txt>
       {children}
-    </Txt>
+    </View>
   );
 }
 
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const close = useClose();
   const insets = useSafeAreaInsets();
-  const { c, cardShadow, pref, setPref } = useTheme();
+  const { c, mode, pref, setPref } = useTheme();
   const permission = useNotificationPermission();
-  const { user, signOut } = useAuth();
   const { birthdays } = useBirthdays();
+  const [remindersOn, setRemindersOn] = useRemindersEnabled();
 
-  const [nudges, setNudges] = useState(true);
-  const [themePickerVisible, setThemePickerVisible] = useState(false);
-  const [languagePickerVisible, setLanguagePickerVisible] = useState(false);
-
-  const themeLabels: Record<ThemePref, string> = {
-    system: t('match_phone'),
-    light: t('light'),
-    dark: t('dark'),
-  };
-
-  useEffect(() => {
-    AsyncStorage.getItem(NUDGES_KEY).then((val) => {
-      if (val !== null) setNudges(val === 'true');
-    });
-  }, []);
-
-  const handleToggleNudges = async (val: boolean) => {
-    setNudges(val);
-    await AsyncStorage.setItem(NUDGES_KEY, String(val));
+  const toggleReminders = async (value: boolean) => {
+    await setRemindersOn(value);
     // Passed directly rather than read back, which could race the write.
-    syncBirthdayNotifications(birthdays, val);
+    syncBirthdayNotifications(birthdays, value);
   };
 
-  const userEmail = user?.email ?? '';
-  const userName = user?.user_metadata?.name || (user?.email ? user.email.split('@')[0] : t('you'));
+  const language = i18n.language.startsWith('tr') ? 'tr' : 'en';
+  const setLanguage = async (next: 'tr' | 'en') => {
+    await i18n.changeLanguage(next);
+    await AsyncStorage.setItem('app_language', next);
+  };
+
+  const time = `${String(REMINDER_HOUR).padStart(2, '0')}:00`;
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('back')}>
-          <Icon name="arrow-back" size={24} color={c.muted} />
-        </Pressable>
-        <Txt variant="title" style={styles.headerTitle}>
-          {t('settings')}
-        </Txt>
-      </View>
+    <View style={[styles.root, { backgroundColor: c.bg }]}>
+      <ScreenHeader title={t('settings')} left={<BackButton label={t('back')} onPress={() => close()} />} />
 
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: spacing.containerMobile,
-          paddingBottom: insets.bottom + 60,
-          gap: spacing.stackLg,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View entering={FadeInDown.duration(400)} style={styles.identity}>
-          <Txt variant="title" style={{ textTransform: 'capitalize' }}>
-            {userName}
-          </Txt>
-          <Txt variant="sub" color={c.muted} style={{ marginTop: 2 }}>
-            {userEmail}
-          </Txt>
-        </Animated.View>
-
-        <View style={{ gap: spacing.stackSm }}>
-          <SectionTitle>{t('notifications')}</SectionTitle>
-
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + spacing.xxl }]}>
+        <View style={styles.page}>
           {/* The one alarm this app earns: without permission, the promise
-              cannot be kept. Without this, someone can add a dozen birthdays,
-              be told about none of them, and never find out why. */}
+              cannot be kept. */}
           {permission.status === 'denied' && (
             <Pressable
               onPress={permission.request}
-              style={[styles.permissionWarning, { backgroundColor: c.dangerWash, borderColor: c.danger }]}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.alarm, { backgroundColor: c.dangerWash }, pressed && { opacity: 0.8 }]}
             >
-              <Icon name="notifications-off" size={20} color={c.danger} />
-              <View style={{ flex: 1 }}>
-                <Txt variant="subMed" color={c.danger}>
-                  {t('notifications_are_turned_off')}
+              <Icon name="notifications-off-outline" size={20} color={c.danger} />
+              <View style={styles.alarmText}>
+                <Txt variant="calloutStrong" color={c.danger}>
+                  {t('permission_off_title')}
                 </Txt>
-                <Txt variant="sub" color={c.danger} style={{ marginTop: 2 }}>
-                  {t('nudges_won_apos_t_reach')}
+                <Txt variant="footnote" color={c.danger}>
+                  {t('permission_off_body')}
                 </Txt>
               </View>
-              <Icon name="chevron-right" size={20} color={c.danger} />
             </Pressable>
           )}
 
-          <View style={[styles.group, { backgroundColor: c.surface, borderColor: c.line }, cardShadow]}>
-            <Row
-              icon="notifications-active"
-              label={t('reminders')}
-              sublabel={t('reminders_arrive_at', { time: `${String(REMINDER_HOUR).padStart(2, '0')}:00` })}
-              right={<Toggle value={nudges} onChange={handleToggleNudges} />}
-              onPress={() => handleToggleNudges(!nudges)}
-              last
+          <ListSection title={t('reminders')} footer={t('reminders_footer', { time })}>
+            <ListRow
+              label={t('reminders_toggle')}
+              right={
+                <Switch
+                  value={remindersOn}
+                  onValueChange={toggleReminders}
+                  accessibilityLabel={t('reminders_toggle')}
+                  trackColor={{ false: c.surfaceAlt, true: c.inverse }}
+                  thumbColor={mode === 'dark' && remindersOn ? c.onInverse : '#FFFFFF'}
+                  ios_backgroundColor={c.surfaceAlt}
+                  // The web build reads its own prop for the thumb when on.
+                  {...(Platform.OS === 'web' ? ({ activeThumbColor: mode === 'dark' ? c.onInverse : '#FFFFFF' } as object) : {})}
+                />
+              }
             />
-          </View>
+          </ListSection>
+
+          <ListSection title={t('section_appearance')}>
+            <StackedRow label={t('theme')}>
+              <Segmented<ThemePref>
+                accessibilityLabel={t('theme')}
+                value={pref}
+                onChange={setPref}
+                options={[
+                  { value: 'system', label: t('theme_system') },
+                  { value: 'light', label: t('theme_light') },
+                  { value: 'dark', label: t('theme_dark') },
+                ]}
+              />
+            </StackedRow>
+            <StackedRow label={t('language')}>
+              <Segmented<'tr' | 'en'>
+                accessibilityLabel={t('language')}
+                value={language}
+                onChange={setLanguage}
+                options={[
+                  { value: 'tr', label: 'Türkçe' },
+                  { value: 'en', label: 'English' },
+                ]}
+              />
+            </StackedRow>
+          </ListSection>
+
+          <ListSection title={t('section_data')} footer={t('data_footer', { count: birthdays.length })}>
+            <ListRow label={t('backup')} onPress={() => router.push('/settings/backup')} />
+          </ListSection>
+
+          <Txt variant="footnote" color={c.faint} style={styles.version}>
+            {t('app_version', { version: Constants.expoConfig?.version ?? '' })}
+          </Txt>
         </View>
-
-        <View style={{ gap: spacing.stackSm }}>
-          <SectionTitle>{t('appearance')}</SectionTitle>
-          <View style={[styles.group, { backgroundColor: c.surface, borderColor: c.line }, cardShadow]}>
-            <Row
-              icon="palette"
-              label={t('theme')}
-              value={themeLabels[pref]}
-              onPress={() => setThemePickerVisible(true)}
-            />
-            <Row
-              icon="language"
-              label={t('language')}
-              value={i18n.language.startsWith('tr') ? 'Türkçe' : 'English'}
-              onPress={() => setLanguagePickerVisible(true)}
-              last
-            />
-          </View>
-        </View>
-
-        <View style={{ gap: spacing.stackSm }}>
-          <SectionTitle>{t('account')}</SectionTitle>
-          <View style={[styles.group, { backgroundColor: c.surface, borderColor: c.line }, cardShadow]}>
-            <Row icon="person" label={t('profile_information')} onPress={() => router.push('/settings/profile')} />
-            <Row icon="shield" label={t('security')} last onPress={() => router.push('/settings/security')} />
-          </View>
-        </View>
-
-        <View style={{ gap: spacing.stackSm }}>
-          <SectionTitle>{t('support')}</SectionTitle>
-          <View style={[styles.group, { backgroundColor: c.surface, borderColor: c.line }, cardShadow]}>
-            <Row icon="help" label={t('help_center')} onPress={() => router.push('/settings/help')} />
-            {/* Was a mailto: link, which Android 11+ can't resolve without a
-                <queries> manifest entry — so it opened a blank browser tab.
-                Now a screen that writes straight to the database. */}
-            <Row icon="chat-bubble" label={t('feedback')} onPress={() => router.push('/settings/feedback')} />
-            <Row
-              icon="share"
-              label={t('share_app')}
-              onPress={() => Share.share({ message: t('share_message', { url: PRIVACY_POLICY_URL }) })}
-            />
-            <Row
-              icon="privacy-tip"
-              label={t('privacy_policy')}
-              onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
-              last
-            />
-          </View>
-        </View>
-
-        {/* Quiet and small: leaving is a normal thing to do, not the loudest
-            thing on the screen. Deleting the account lives behind Security. */}
-        <Button
-          label={t('log_out')}
-          variant="quiet"
-          icon="logout"
-          small
-          style={{ alignSelf: 'center', marginTop: spacing.stackSm }}
-          onPress={signOut}
-        />
-
-        <Txt variant="sub" color={c.faint} style={{ textAlign: 'center' }}>
-          {t('app_version', { version: Constants.expoConfig?.version ?? '' })}
-        </Txt>
       </ScrollView>
-
-      <ScrollPickerModal
-        visible={themePickerVisible}
-        onClose={() => setThemePickerVisible(false)}
-        title={t('theme')}
-        options={(['system', 'light', 'dark'] as ThemePref[]).map((p) => ({
-          label: themeLabels[p],
-          value: p,
-        }))}
-        selectedValue={pref}
-        onSelect={(val) => {
-          setPref(val as ThemePref);
-          setThemePickerVisible(false);
-        }}
-      />
-
-      <ScrollPickerModal
-        visible={languagePickerVisible}
-        onClose={() => setLanguagePickerVisible(false)}
-        title={t('language')}
-        options={[
-          { label: 'English', value: 'en' },
-          { label: 'Türkçe', value: 'tr' },
-        ]}
-        selectedValue={i18n.language.startsWith('tr') ? 'tr' : 'en'}
-        onSelect={async (val) => {
-          const lang = val as string;
-          await i18n.changeLanguage(lang);
-          await AsyncStorage.setItem('app_language', lang);
-          setLanguagePickerVisible(false);
-        }}
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
+  root: { flex: 1 },
+  scroll: { paddingHorizontal: spacing.page, paddingTop: spacing.sm },
+  page: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing.xxl },
+  stacked: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.md },
+  alarm: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.containerMobile,
-    paddingBottom: 12,
-  },
-  headerTitle: { flex: 1, textAlign: 'center', marginRight: 24 },
-  identity: { alignItems: 'center', paddingTop: spacing.stackSm },
-  permissionWarning: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    gap: spacing.md,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    padding: spacing.lg,
   },
-  sectionTitle: { paddingLeft: spacing.unit },
-  group: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.stackMd,
-  },
-  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.stackMd, flex: 1 },
-  rowIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.unit },
-  divider: { height: 1, marginHorizontal: 16 },
+  alarmText: { flex: 1, gap: 2 },
+  version: { textAlign: 'center' },
 });

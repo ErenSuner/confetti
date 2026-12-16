@@ -12,37 +12,46 @@ on memory of older Expo APIs.
 ## Read these first
 
 Two design documents govern how this codebase is meant to be changed. Read them
-before touching anything — they are not optional background.
+before touching anything. They are not optional background.
 
-- **`CONTRACT.md`** — the boundary between logic and interface. Which files you
+- **`CONTRACT.md`**: the boundary between logic and interface. Which files you
   may rewrite freely, which to leave alone, the exact Context APIs and util
-  helpers you must call rather than reinvent, and the global components that
-  must stay mounted. **This is the most important file in the repo.**
-- **`FEATURES.md`** — what the app does and what information needs a home. The
-  product brief; the "why" behind the data model.
+  helpers you must call rather than reinvent, the storage rules, and the global
+  components that must stay mounted. **This is the most important file in the
+  repo.**
+- **`FEATURES.md`**: what the app does, what information needs a home, and the
+  current design. The product brief; the "why" behind the data model.
 
 ## What this app is
 
-**Kindred** — a private mobile app that remembers birthdays. Add a name and a
+**Kindred**: a private mobile app that remembers birthdays. Add a name and a
 date, get told before the day arrives. That is the whole product.
 
-It used to be much bigger — people with relationships and photos, notes and gift
+**Everything lives on the phone.** No account, no server, no database, no
+analytics, no crash reporting, no third-party service of any kind. The app must
+work in airplane mode from the first launch.
+
+It used to be much bigger: people with relationships and photos, notes and gift
 ideas, special days, personal events, weekly routines, shared holidays, contacts
-import, search. All of that was deliberately removed. If a change would add a
-capability back, that is a product decision, not a refactor: raise it first.
+import, accounts on Supabase, Sentry. All of that was deliberately removed. If a
+change would add a capability back, or send any data off the device, that is a
+product decision, not a refactor: raise it first.
 
 ## Stack
 
 - **Expo SDK 54**, React Native 0.81, React 19, TypeScript (strict).
-- **expo-router** — file-based routing, typed routes enabled, React Compiler on
+- **expo-router**: file-based routing, typed routes enabled, React Compiler on
   (see `app.json` `experiments`).
-- **Supabase** (`@supabase/supabase-js`) — auth + Postgres backend. Session
-  persisted via AsyncStorage. One table: `simple_birthdays`.
-- **i18next / react-i18next** — English + Turkish (`src/locales/{en,tr}.json`).
-- **react-native-reanimated** + **gesture-handler** for animation and the
-  importance slider.
-- Fonts: Fraunces (display) + Figtree (UI), via `@expo-google-fonts`.
-- Targets iOS, Android, and web (static export, deployed on Vercel).
+- **AsyncStorage**: the only store. One JSON document under
+  `kindred.birthdays.v1` (`localStorage` on web).
+- **expo-notifications**: local reminders only, no push.
+- **i18next / react-i18next**: Turkish + English (`src/locales/{tr,en}.json`).
+- **react-native-reanimated** for the segmented control and list motion;
+  **gesture-handler** for the root view.
+- Fonts: system font for words, Barlow Condensed for numerals, via
+  `@expo-google-fonts/barlow-condensed` (bundled, no network).
+- Icons: Ionicons via `@expo/vector-icons`.
+- Targets iOS, Android, and web (static export).
 
 ## Commands
 
@@ -52,7 +61,7 @@ npm run ios          # / android / web
 npm test             # jest (jest-expo preset)
 npm run test:watch
 npm run lint         # expo lint (eslint-config-expo, flat config)
-npx tsc --noEmit     # typecheck — must be clean
+npx tsc --noEmit     # typecheck, must be clean
 ```
 
 Before finishing any change, all three must pass (per CONTRACT.md):
@@ -63,7 +72,7 @@ npx jest                          # logic tests, all must pass
 npx eslint src --ext .ts,.tsx     # zero errors
 ```
 
-## Architecture — the logic/interface split
+## Architecture: the logic/interface split
 
 The app is deliberately structured so the **interface can be replaced without
 disturbing the logic underneath**. Respecting this line is the whole point.
@@ -74,33 +83,50 @@ src/components/**  UI components. REWRITE FREELY.
 src/theme/**       tokens, type scale, ThemeContext. REWRITE FREELY.
 
 src/context/**    React providers exposing the Context APIs. READ, DON'T RESTRUCTURE.
-src/lib/supabase.ts  the client. LEAVE ALONE.
 src/utils/**       dates, recurrence, nudges, importance, notifications,
-                   notificationPermission, cache, loadError, auth*. LEAVE ALONE.
+                   notificationPermission, birthdayStore, backup, loadError,
+                   reminderPreference, search, countdownLabel. LEAVE ALONE.
 src/data/mock.ts   the SimpleBirthday type. LEAVE ALONE.
-supabase/**        SQL. LEAVE ALONE. (`supabase/legacy/` is history — nothing reads it.)
 **/__tests__/**    Logic tests. LEAVE ALONE.
 ```
 
 **Rule:** if a screen needs something the logic layer doesn't provide, *add to
-the logic layer* rather than reaching around it. Never call Supabase from a
-screen. Never compute or format a date by hand in a component — use
-`@/utils/dates`. If a test fails, the change reached past the boundary.
+the logic layer* rather than reaching around it. Never read or write the
+birthday store from a screen. Never compute or format a date by hand in a
+component: use `@/utils/dates`. If a test fails, the change reached past the
+boundary.
 
 ### Data flow
 
-`BirthdaysContext` talks to Supabase directly (one table, a handful of queries)
-and exposes `useBirthdays()`; screens read from that hook. The Context APIs are
-documented exhaustively in CONTRACT.md: `useBirthdays()`, `useAuth()`,
-`useUndo()`.
+`src/utils/birthdayStore.ts` owns the AsyncStorage document: load (with a
+one-time migration from the old Supabase offline cache), save, row sanitising,
+and the unreadable-list guard. `BirthdaysContext` holds the rows, runs every
+write through one serialised queue, and exposes `useBirthdays()`; screens read
+from that hook. Backup text is produced and parsed by `src/utils/backup.ts`. The
+Context APIs are documented exhaustively in CONTRACT.md: `useBirthdays()`,
+`useUndo()`, `useRemindersEnabled()`.
+
+### Screens
+
+```
+src/app/index.tsx             home: next birthday leaf, month-grouped list, add button
+src/app/birthday/new.tsx      add sheet (modal)
+src/app/birthday/[id].tsx     edit sheet (modal) with delete
+src/app/settings/index.tsx    reminders switch, theme, language, data
+src/app/settings/backup.tsx   share backup, restore by pasting
+```
+
+There is no sign-in and no welcome screen. The app opens on the list. Close
+buttons use `useClose()` from `@/utils/useClose`, which goes back when there is
+history and home when there is not (a page opened directly on web).
 
 ### Provider tree
 
 Set in `src/app/_layout.tsx`, outermost first:
-`AppErrorBoundary → ThemeProvider → AuthProvider → UndoProvider →
-BirthdaysProvider → ThemedApp`.
+`AppErrorBoundary → ThemeProvider → UndoProvider → BirthdaysProvider →
+ThemedApp`.
 
-### Global furniture — must stay mounted near root
+### Global furniture: must stay mounted near root
 
 Removing any of these silently breaks a feature (they can be restyled/moved, not
 removed):
@@ -108,7 +134,8 @@ removed):
 | Component | Breaks if removed |
 |---|---|
 | `<NotificationSync />` | All scheduled reminders |
-| `<UndoSnackbar />` | Undo — deletions become final |
+| `<UndoSnackbar />` | Undo: deletions become final |
+| `<HeldNotice />` | The "saved" confirmation after adding or editing |
 | `<AppErrorBoundary>` | Render errors become a blank white screen |
 
 ## Conventions
@@ -117,40 +144,40 @@ removed):
 - **Domain type** lives in `src/data/mock.ts` (`SimpleBirthday`).
 - **Every date** the user sees is formatted by `src/utils/dates.ts`. Formatting
   by hand in a component causes screens to disagree about "today".
-- **Importance is stored as reminder presets**, not as a column. Go through
-  `@/utils/importance` (`nudgesForImportance`, `importanceFromNudges`) — never
+- **Importance is stored as reminder presets**, not as a field. Go through
+  `@/utils/importance` (`nudgesForImportance`, `importanceFromNudges`); never
   write the `nudges` array by hand. See CONTRACT.md for the mapping.
+- **A promised reminder time** comes from `nextReminderAt` in
+  `@/utils/notifications`, the scheduler's own arithmetic.
 - **Write errors must be surfaced**, never swallowed into `console.error`. Use
-  `describeWriteError(e)` from `@/utils/loadError` and never clear the user's
-  input on failure. Read failures must show `loadError` + retry — an empty list
-  after a failed load is "could not fetch", not "you have nothing".
-- **Nothing queues offline.** Reads fall back to the AsyncStorage cache; writes
-  throw and the screen says so.
+  `describeWriteError(e, 'save' | 'delete' | 'import')` from `@/utils/loadError`
+  and never clear the user's input on failure. Read failures must show
+  `loadError` + retry: an empty list after a failed load is "could not read",
+  not "you have nothing".
+- **Never save over a list that could not be read.** `birthdayStore` keeps the
+  unreadable text aside and throws `StoreReadError`; writes stay blocked until a
+  load succeeds.
 - **i18n:** all user-facing strings go through `t('key')` with entries in both
-  `en.json` and `tr.json`. Helper scripts: `scripts/{add-i18n,find-untranslated,
-  translate-manual}.ts`.
+  `en.json` and `tr.json`. Counts use `_one` / `_other` plural keys. Helper
+  scripts: `scripts/{add-i18n,find-untranslated,translate-manual}.ts`.
 - **Theming:** `useTheme()` gives `{ c, mode, pref, setPref, cardShadow,
-  floatShadow }`. `c` is the active semantic `Palette` (see `src/theme/tokens.ts`
-  — light + dark both first-class, swapped at runtime). Never hardcode hex in a
-  component; use palette tokens.
+  floatShadow }`. `c` is the active semantic `Palette` (see `src/theme/tokens.ts`;
+  light + dark both first-class, swapped at runtime). Never hardcode hex in a
+  component; use palette tokens. `accent` (calendar red) is reserved for the day
+  itself; primary actions use `inverse`.
+- **Type:** use `<Txt variant="…">` with the variants in `src/theme/type.ts`.
+  Numerals (`numeralHero`, `numeral`, `numeralSmall`, `leafMonth`) use Barlow
+  Condensed; everything else uses the system font. No uppercase labels.
 
 ## Testing
 
 Jest with the `jest-expo` preset; setup in `jest.setup.js`. Tests are
-**logic-level only** — they live in `src/utils/__tests__/` and cover dates,
-importance, notifications, password and the auth error/link helpers. Screens and
-write/read-error handling are **not** covered by tests (CONTRACT.md lists what to
-preserve by hand).
+**logic-level only**. They live in `src/utils/__tests__/` and cover dates,
+importance, notifications, the next-reminder calculation, search, the on-device
+store and the backup format. Screens and write/read-error handling are **not**
+covered by tests (CONTRACT.md lists what to preserve by hand).
 
 ## Environment
 
-`.env` (gitignored) provides `EXPO_PUBLIC_SUPABASE_URL` and
-`EXPO_PUBLIC_SUPABASE_ANON_KEY`. Supabase schema changes are checked in as raw
-SQL under `supabase/` and applied manually.
-
-## Auth & routing
-
-`RootLayoutNav` in `_layout.tsx` gates navigation on `useAuth()`: signed-out
-users are pushed to `/` (welcome) and the `(auth)` group; signed-in users land
-on `/home`. There is no tab bar — `/home` is the only main screen, with settings
-behind a gear in its header and a `+` FAB for adding a birthday.
+No environment variables, keys or `.env` are needed. Nothing is fetched at
+runtime.

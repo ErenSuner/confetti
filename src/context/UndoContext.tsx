@@ -23,7 +23,7 @@ type UndoContextValue = {
 const UndoContext = createContext<UndoContextValue | null>(null);
 
 // Deletions are staged rather than performed: the UI acts as if the thing is
-// gone, and the database catches up once the undo window closes. If the app is
+// gone, and storage catches up once the undo window closes. If the app is
 // killed mid-window the commit never runs and the record survives — the safe
 // direction to fail in.
 export function UndoProvider({ children }: { children: React.ReactNode }) {

@@ -165,3 +165,80 @@ export function formatOccurrenceDate(date: Date): string {
 export function toISODate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
+
+// ---------------------------------------------------------------------------
+// Pieces of a date, for layouts that set the day, month and weekday apart
+// rather than as one string — the calendar leaf on the home screen, the date
+// column in the list.
+
+export function monthName(date: Date): string {
+  return i18n.t(`month_${date.getMonth()}`);
+}
+
+export function monthShort(date: Date): string {
+  return i18n.t(`month_sh_${date.getMonth()}`);
+}
+
+export function weekdayName(date: Date): string {
+  return i18n.t(`weekday_${date.getDay()}`);
+}
+
+export function weekdayShort(date: Date): string {
+  return i18n.t(`weekday_sh_${date.getDay()}`);
+}
+
+// When the next occurrence of a stored birthday falls.
+export function nextOccurrenceDate(stored: string): Date {
+  return getNextOccurrence(stored, YEARLY, true).date;
+}
+
+// A list heading for the month a date falls in: "August", or "January 2027"
+// once the list has run past the end of this year.
+export function formatMonthHeading(date: Date, today: Date = startOfToday()): string {
+  const month = monthName(date);
+  return date.getFullYear() === today.getFullYear() ? month : `${month} ${date.getFullYear()}`;
+}
+
+// Groups dates by the month they fall in. Stable across languages, unlike the
+// heading itself.
+export function monthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// "3 August" without a year: "August 3" in English, "3 Ağustos" in Turkish.
+export function formatDayMonth(date: Date): string {
+  const month = monthName(date);
+  return i18n.language === 'tr' ? `${date.getDate()} ${month}` : `${month} ${date.getDate()}`;
+}
+
+// A stored birthday as the person was born: "3 Ağustos 1990", or "3 Ağustos"
+// when the year was skipped.
+export function formatBirthDate(stored: string): string {
+  const [year, month, day] = stored.split('-').map(Number);
+  const date = new Date(2024, month - 1, day);
+  const dayMonth = formatDayMonth(date);
+  if (!year || year <= SKIPPED_YEAR) return dayMonth;
+  return i18n.language === 'tr' ? `${dayMonth} ${year}` : `${dayMonth}, ${year}`;
+}
+
+// The moment a reminder arrives, written out in full: "Monday, July 27 at
+// 09:00" / "27 Temmuz Pazartesi, 09:00". A moment in a later year says which
+// year, or a reminder eleven months away reads like one that already passed.
+export function formatReminderMoment(date: Date, today: Date = startOfToday()): string {
+  const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  const later = date.getFullYear() !== today.getFullYear();
+  const weekday = weekdayName(date);
+  if (i18n.language === 'tr') {
+    const dayMonth = `${formatDayMonth(date)}${later ? ` ${date.getFullYear()}` : ''}`;
+    return `${dayMonth} ${weekday}, ${time}`;
+  }
+  const dayMonth = `${formatDayMonth(date)}${later ? `, ${date.getFullYear()}` : ''}`;
+  return `${weekday}, ${dayMonth} at ${time}`;
+}
+
+// Days in a month, with February given its 29th when the year is unknown —
+// a skipped year says nothing about leap years.
+export function daysInMonth(month: number, year: number | null): number {
+  const y = year && year > SKIPPED_YEAR ? year : 2024;
+  return new Date(y, month, 0).getDate();
+}

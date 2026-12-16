@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { YEARLY } from '@/utils/recurrence';
 import { getUpcomingOccurrences } from '@/utils/dates';
-import { leadDaysFor } from '@/utils/importance';
+import { leadDaysFor, type Importance } from '@/utils/importance';
 import i18n from '@/lib/i18n';
 
 // Scheduling every reminder the app makes.
@@ -141,6 +141,33 @@ export function planBirthdayNotifications(
   return { scheduled, dropped: dayOf.length + early.length - scheduled.length };
 }
 
+// When the next reminder for a birthday will actually arrive, worked out the
+// same way the schedule is — from the yearly slots — so what a screen promises
+// is what the phone will do, leap-year compromise included.
+export function nextReminderAt(
+  originalDate: string,
+  importance: Importance,
+  now: Date = new Date(),
+  hour: number = REMINDER_HOUR,
+): Date | null {
+  const occurrence = getUpcomingOccurrences(originalDate, YEARLY, 1)[0];
+  if (!occurrence) return null;
+
+  const leads = Array.from(new Set([0, leadDaysFor(importance)]));
+  let soonest: Date | null = null;
+
+  for (const lead of leads) {
+    const slot = slotFor(occurrence, lead);
+    let at = new Date(now.getFullYear(), slot.month - 1, slot.day, hour, 0, 0, 0);
+    if (at.getTime() <= now.getTime()) {
+      at = new Date(now.getFullYear() + 1, slot.month - 1, slot.day, hour, 0, 0, 0);
+    }
+    if (!soonest || at.getTime() < soonest.getTime()) soonest = at;
+  }
+
+  return soonest;
+}
+
 // Translates a slot into the shape the notification API wants.
 function triggerFor(item: ScheduledReminder): Notifications.NotificationTriggerInput {
   return {
@@ -159,8 +186,8 @@ function signatureOf(plan: NotificationPlan): string {
   return JSON.stringify(plan.scheduled.map((r) => [r.id, r.title, r.body, r.slot, r.hour]));
 }
 
-// The provider settles in stages on a cold start — cache first, then the
-// server — so this is called several times in a row with a growing picture.
+// This is called again for every change that touches the list — the load, a
+// save, a language switch, a permission grant — often several in a row.
 // Every call cancels everything before rescheduling, which means two
 // overlapping runs can cancel work the other one is halfway through writing.
 // Runs are queued end to end, and a run that would reproduce the last applied
