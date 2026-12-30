@@ -1,6 +1,6 @@
 # Kindred: Privacy Policy
 
-_Last updated: 17 December 2026_
+_Last updated: 31 December 2026_
 
 Kindred ("the app") remembers birthdays for you: you save a name and a date, and
 the app reminds you before the day arrives. This policy explains what the app
@@ -37,6 +37,8 @@ We cannot see, recover or delete your data, because we never have it.
 - **Notifications**: to deliver the birthday reminders you set up. Reminders are
   scheduled locally on your device (including after a device restart); no push
   service is used. Optional. Denying it disables reminders and nothing else.
+- **Alarms & reminders** (Android): lets reminders arrive at the exact minute you
+  chose. Optional. Without it a reminder can come a few minutes late.
 - **Contacts**: asked for only when you choose "Import from contacts". The app
   reads names and birthdays from your device's address book solely to add them
   to your local list on the phone. Contact details are never sent off the
