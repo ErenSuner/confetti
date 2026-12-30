@@ -135,7 +135,7 @@ features go silent:
 | Component | What dies without it |
 |---|---|
 | `<NotificationSync />` | All reminders. Nothing is ever scheduled. |
-| `<WidgetSync />` | The widget catching up when the list changes; it waits for Android's half-hourly redraw instead. |
+| `<WidgetSync />` | The widget catching up when the list changes; it waits for the redraw at midnight or Android's half-hourly one instead. |
 | `<UndoSnackbar />` | Undo. Deletions become instant and final. |
 | `<HeldNotice />` | The "saved, reminder armed" confirmation after a save. |
 | `<AppErrorBoundary>` | A render error becomes a blank white screen. |
@@ -260,9 +260,12 @@ reminder presets they mean:
 
 | Importance | `nudges` | Fires |
 |---|---|---|
-| `low` | `['day_of']` | the reminder time on the day |
+| `low` | `['day_of']` | on the day |
 | `medium` | `[early, 'day_of']` | the early lead, and on the day |
-| `high` | `[early, '1_week', '3_days', 'day_start', 'day_of']` | the early lead, a week before, three days before, 00:00 and the reminder time on the day |
+| `high` | `[early, '1_week', '3_days', 'day_start', 'day_of']` | the early lead, a week before, three days before, and on the day |
+
+"On the day" is two reminders for every birthday: one at 00:00 as the day begins,
+and one at the reminder time.
 
 For `high`, `1_week` and `3_days` are only written when they are closer to the
 day than the early lead. An early lead of `day_of` writes no early preset.
@@ -272,8 +275,8 @@ Two entries are not lead times. `day_start` marks an important birthday.
 because rows from before the two choices were separate used a week of warning to
 mean important, and are still read that way.
 
-Every reminder fires at the chosen reminder time (09:00 by default) except
-`day_start`, which is always 00:00. When the chosen time is itself 00:00 the two
+Every reminder fires at the chosen reminder time (09:00 by default) except the
+one that opens the day, which is always 00:00 and is not written in `nudges`. When the chosen time is itself 00:00 the two
 day-of reminders coincide and only `day_of` is booked.
 
 `remindersFor(importance, early)` is the one list of times the scheduler and

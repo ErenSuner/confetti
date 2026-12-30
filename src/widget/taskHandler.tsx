@@ -5,8 +5,9 @@ import { renderBirthdayWidget, WIDGET_NAME } from './BirthdayWidget';
 import { loadWidgetData } from './loadWidgetData';
 
 // Android asks for the widget to be drawn when it is added, resized, and every
-// half hour (updatePeriodMillis in app.json), which is what turns the
-// countdown over at midnight with the app closed. The app also redraws it
+// half hour (updatePeriodMillis in app.json, the shortest Android allows). An
+// alarm at midnight, added by patches/react-native-android-widget+*.patch,
+// turns the countdown over as the day changes with the app closed. The app also redraws it
 // whenever the list changes — see WidgetSync.
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
   const { widgetInfo, widgetAction, renderWidget } = props;

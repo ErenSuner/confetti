@@ -10,9 +10,10 @@
 
 export const DAY_OF = 'day_of';
 
-// The first minute of the day itself, on top of the morning reminder. Written
-// only for important birthdays. It is not a lead time, so it has no entry in
-// PRESET_OFFSET_DAYS.
+// Marks an important birthday. Named after the 00:00 reminder that only
+// important birthdays used to get; every birthday gets that one now, so the
+// scheduler does not look for it here. It is not a lead time, so it has no
+// entry in PRESET_OFFSET_DAYS.
 export const DAY_START = 'day_start';
 
 // Says that a row reminded a week or more ahead is not an important one.

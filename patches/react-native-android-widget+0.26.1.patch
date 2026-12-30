@@ -1,0 +1,104 @@
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+index 983ff91..b181533 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+@@ -1,10 +1,14 @@
+ package com.reactnativeandroidwidget;
+ 
++import android.app.AlarmManager;
++import android.app.PendingIntent;
+ import android.appwidget.AppWidgetManager;
+ import android.appwidget.AppWidgetProvider;
++import android.content.ComponentName;
+ import android.content.Context;
+ import android.content.Intent;
+ import android.net.Uri;
++import android.os.Build;
+ import android.os.Bundle;
+ 
+ import androidx.work.Data;
+@@ -13,6 +17,8 @@ import com.facebook.react.bridge.Arguments;
+ 
+ import org.json.JSONObject;
+ 
++import java.util.Calendar;
++
+ public class RNWidgetProvider extends AppWidgetProvider {
+     @Override
+     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager, int appWidgetId, Bundle newOptions) {
+@@ -27,6 +33,7 @@ public class RNWidgetProvider extends AppWidgetProvider {
+     @Override
+     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+         super.onUpdate(context, appWidgetManager, appWidgetIds);
++        scheduleMidnightUpdate(context);
+ 
+         for (int widgetId : appWidgetIds) {
+             String widgetAction = RNWidgetSizing.isWidgetNew(context, widgetId) ? "WIDGET_ADDED" : "WIDGET_UPDATE";
+@@ -41,6 +48,14 @@ public class RNWidgetProvider extends AppWidgetProvider {
+     public void onReceive(final Context context, final Intent incomingIntent) {
+         super.onReceive(context, incomingIntent);
+ 
++        if (midnightAction(context).equals(incomingIntent.getAction())) {
++            AppWidgetManager manager = AppWidgetManager.getInstance(context);
++            int[] widgetIds = manager.getAppWidgetIds(new ComponentName(context, getClass()));
++            // Books the next midnight as well.
++            if (widgetIds.length > 0) onUpdate(context, manager, widgetIds);
++            return;
++        }
++
+         if (!(context.getPackageName() + ".WIDGET_CLICK").equals(incomingIntent.getAction())) {
+             return;
+         }
+@@ -73,6 +88,52 @@ public class RNWidgetProvider extends AppWidgetProvider {
+         }
+     }
+ 
++    @Override
++    public void onDisabled(Context context) {
++        super.onDisabled(context);
++        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
++        if (alarms != null) alarms.cancel(midnightIntent(context));
++    }
++
++    // Kindred: the widget counts days, so it has to be redrawn as the day
++    // changes. Android's periodic update is half-hourly at best and not aligned
++    // to the clock. Booked again on every update, which also covers restarts and
++    // time zone changes; there is only ever one, because the intent is the same.
++    private void scheduleMidnightUpdate(Context context) {
++        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
++        if (alarms == null) return;
++
++        Calendar midnight = Calendar.getInstance();
++        midnight.add(Calendar.DAY_OF_YEAR, 1);
++        midnight.set(Calendar.HOUR_OF_DAY, 0);
++        midnight.set(Calendar.MINUTE, 0);
++        midnight.set(Calendar.SECOND, 0);
++        midnight.set(Calendar.MILLISECOND, 0);
++
++        long at = midnight.getTimeInMillis();
++        PendingIntent intent = midnightIntent(context);
++        try {
++            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
++                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent);
++                return;
++            }
++        } catch (SecurityException e) {
++            // The permission was withdrawn in between; fall through.
++        }
++        // Without the exact alarm permission ten minutes is the shortest window
++        // Android accepts. It never fires before midnight.
++        alarms.setWindow(AlarmManager.RTC_WAKEUP, at, 10 * 60 * 1000L, intent);
++    }
++
++    private PendingIntent midnightIntent(Context context) {
++        Intent intent = new Intent(context, getClass()).setAction(midnightAction(context));
++        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
++    }
++
++    private static String midnightAction(Context context) {
++        return context.getPackageName() + ".WIDGET_MIDNIGHT";
++    }
++
+     @Override
+     public void onDeleted(Context context, int[] appWidgetIds) {
+         super.onDeleted(context, appWidgetIds);

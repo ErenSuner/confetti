@@ -4,7 +4,7 @@
 // 09:00. Older versions had a single time for everything in settings: it is
 // still read (REMINDER_TIME_KEY) as the time for birthdays saved before they
 // had one of their own, so nobody's reminders move on update. The one reminder
-// that keeps its own hour is the 00:00 one important birthdays get as the day
+// that keeps its own hour is the 00:00 one every birthday gets as the day
 // begins (see importance.ts).
 //
 // Stored as "HH:MM". Absent or unreadable means the default, 09:00. This file

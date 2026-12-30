@@ -17,7 +17,7 @@ import {
 import { DAY_OF, DAY_START } from '@/utils/nudges';
 
 describe('what each level means', () => {
-  it('gives low the day itself and nothing else', () => {
+  it('gives low the day itself and nothing before it', () => {
     expect(nudgesForImportance('low')).toEqual([DAY_OF]);
     expect(leadDaysFor('low')).toBe(0);
   });
@@ -54,6 +54,15 @@ describe('what each level means', () => {
 
   it('reads an important row from before the choice as a week ahead', () => {
     expect(earlyLeadFromNudges(['1_week', 'day_of'])).toBe('1_week');
+  });
+
+  it('reminds every level at 00:00 and at the usual hour on the day', () => {
+    for (const level of IMPORTANCE_ORDER) {
+      expect(remindersFor(level).slice(-2)).toEqual([
+        { leadDays: 0, hour: 0 },
+        { leadDays: 0, hour: null },
+      ]);
+    }
   });
 
   it('always includes the day itself', () => {
@@ -132,8 +141,8 @@ describe('importance and the first reminder as separate choices', () => {
   });
 
   it('reminds an ordinary birthday only at the chosen lead and on the day', () => {
-    expect(remindersFor('medium', '3_weeks').map((r) => r.leadDays)).toEqual([21, 0]);
-    expect(remindersFor('medium', '1_day').map((r) => r.leadDays)).toEqual([1, 0]);
+    expect(remindersFor('medium', '3_weeks').map((r) => r.leadDays)).toEqual([21, 0, 0]);
+    expect(remindersFor('medium', '1_day').map((r) => r.leadDays)).toEqual([1, 0, 0]);
   });
 
   it('adds only the reminders closer than the chosen lead to an important one', () => {

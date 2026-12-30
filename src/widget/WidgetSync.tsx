@@ -10,7 +10,7 @@ import { WIDGET_COUNT } from './loadWidgetData';
 // Redraws the home screen widget whenever what it shows could have changed:
 // the list, the language, or the day (the context recomputes the countdown at
 // midnight, which changes `birthdays`). Without this the widget only catches up
-// on Android's own half-hourly update.
+// at midnight and on Android's own half-hourly update.
 //
 // Mounted once near the root, like NotificationSync. Android only; elsewhere it
 // renders nothing and does nothing.

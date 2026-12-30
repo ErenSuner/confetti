@@ -73,15 +73,15 @@ describe('what the plan contains', () => {
   it('always books the day itself, whatever the importance', () => {
     const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'low')]);
 
-    expect(scheduled).toHaveLength(1);
-    expect(scheduled[0].leadDays).toBe(0);
-    expect(scheduled[0].slot).toEqual({ month: 8, day: 3 });
+    expect(scheduled.map((r) => r.hour).sort((a, b) => a - b)).toEqual([0, REMINDER_HOUR]);
+    expect(scheduled.every((r) => r.leadDays === 0)).toBe(true);
+    expect(scheduled.map((r) => r.slot)).toEqual([{ month: 8, day: 3 }, { month: 8, day: 3 }]);
   });
 
   it('adds one early warning for medium, three days out', () => {
     const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'medium')]);
 
-    expect(scheduled.map((r) => r.leadDays).sort()).toEqual([0, 3]);
+    expect(scheduled.map((r) => r.leadDays).sort()).toEqual([0, 0, 3]);
     expect(scheduled.find((r) => r.leadDays === 3)!.slot).toEqual({ month: 7, day: 31 });
   });
 
@@ -126,15 +126,17 @@ describe('what the plan contains', () => {
     expect(scheduled[0].slot).toEqual({ month: 2, day: 28 });
   });
 
-  it('schedules every reminder at the reminder hour, except 00:00 on an important day', () => {
+  it('schedules every reminder at the reminder hour, except 00:00 on the day', () => {
     const { scheduled } = planBirthdayNotifications([
       birthday('b1', 'Eleanor', '1990-08-03', 'medium'),
       birthday('b2', 'Rowan', '1988-08-02', 'high'),
     ]);
 
     const offHour = scheduled.filter((r) => r.hour !== REMINDER_HOUR);
-    expect(offHour).toHaveLength(1);
-    expect(offHour[0]).toMatchObject({ id: 'bd_b2_0_h0', hour: 0, leadDays: 0 });
+    expect(offHour.map((r) => [r.id, r.hour, r.leadDays]).sort()).toEqual([
+      ['bd_b1_0_h0', 0, 0],
+      ['bd_b2_0_h0', 0, 0],
+    ]);
   });
 
   it('works from a birthday with no year at all', () => {
@@ -210,13 +212,14 @@ describe('the chosen reminder time', () => {
       hour: 20,
       minute: 30,
     });
-    expect(scheduled.map((r) => [r.leadDays, r.hour, r.minute]).sort((a, b) => b[0] - a[0])).toEqual([
+    expect(scheduled.map((r) => [r.leadDays, r.hour, r.minute]).sort((a, b) => b[0] - a[0] || a[1] - b[1])).toEqual([
       [3, 20, 30],
+      [0, 0, 0],
       [0, 20, 30],
     ]);
   });
 
-  it('leaves the important 00:00 reminder where it is', () => {
+  it('leaves the 00:00 reminder where it is', () => {
     const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')], {
       hour: 18,
       minute: 0,
@@ -294,7 +297,7 @@ describe('what actually reaches expo', () => {
     );
     const data = scheduleMock.mock.calls.map(([request]) => request.content.data);
     expect(data.filter((d) => d.birthdayId === 'b1').every((d) => d.important === true)).toBe(true);
-    expect(data.filter((d) => d.birthdayId === 'b2')).toEqual([{ birthdayId: 'b2' }, { birthdayId: 'b2' }]);
+    expect(data.filter((d) => d.birthdayId === 'b2')).toEqual(Array(3).fill({ birthdayId: 'b2' }));
   });
 
   it('counts months from zero, the way expo does', async () => {
@@ -407,7 +410,7 @@ describe('permission', () => {
 
     await syncBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'low')], true);
 
-    expect(scheduleMock).toHaveBeenCalledTimes(1);
+    expect(scheduleMock).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });
 });

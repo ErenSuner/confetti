@@ -189,14 +189,14 @@ export function BirthdayForm({
 }
 
 // Which sentence describes the reminders the two choices add up to. At 00:00
-// the two day-of reminders of an important birthday are one, so the shorter
-// sentences say it all.
+// the two day-of reminders are one, so those sentences name the time once.
 function descriptionKey(important: boolean, early: EarlyLead, midnight: boolean): string {
-  const short = early === '1_day' || early === '3_days';
-  if (early === 'day_of') return important && !midnight ? 'reminder_desc_high_day' : 'reminder_desc_low';
-  if (!important || (short && midnight)) return 'reminder_desc_normal';
-  if (short) return 'reminder_desc_high_short';
-  return `reminder_desc_high${early === '1_week' ? '_week' : ''}${midnight ? '_midnight' : ''}`;
+  const suffix = midnight ? '_midnight' : '';
+  if (early === 'day_of') return `reminder_desc_day${suffix}`;
+  // An important birthday is only reminded again on the way when its first
+  // reminder comes before the last of those, three days ahead.
+  if (!important || early === '1_day' || early === '3_days') return `reminder_desc_early${suffix}`;
+  return `reminder_desc_high${early === '1_week' ? '_week' : ''}${suffix}`;
 }
 
 // What the form says is wrong, or null when it is ready to save. Returned as a

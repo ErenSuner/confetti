@@ -77,15 +77,15 @@ adds more on the way to the day:
 
 | Birthday | Reminders |
 |---|---|
-| Ordinary | The chosen first reminder, and on the day |
+| Ordinary | The chosen first reminder, at 00:00 as the day begins, and at the reminder time on the day |
 | Important | The chosen first reminder, a week and three days before (when closer than the first), at 00:00 as the day begins, and at the reminder time on the day |
 
 Reminders arrive at the reminder time, 09:00 unless changed in settings (any
-time, in five-minute steps). The 00:00 one important birthdays get keeps its
+time, in five-minute steps). The 00:00 one that opens the day keeps its
 own time. At a reminder time of 00:00, every reminder arrives at the midnight
 that begins its day — for the birthday itself, the midnight between the evening
 before and the day — and settings and the form say so in words; the two day-of
-reminders of an important birthday are then one. They are scheduled on the
+reminders are then one. They are scheduled on the
 device; nothing is pushed from a server. There is a master switch in settings to turn them off
 entirely, and a warning if the operating system has denied permission.
 
@@ -104,8 +104,8 @@ replaces that calendar whole; removing it takes away exactly what was added.
 
 **Home screen widget** (Android): the next birthday as a small calendar leaf,
 and, when the widget is wide enough, the next few beside it. Tapping it opens
-the app. It redraws when the list changes and every half hour, so the day turns
-over with the app closed.
+the app. It redraws when the list changes, at midnight, and every half hour, so the
+day turns over with the app closed.
 
 **Preferences**: language (Turkish, English) and theme (system, light, dark).
 

@@ -19,12 +19,13 @@ import {
 // arrives, so it is translated here rather than at delivery. Changing the app's
 // language reschedules everything — see NotificationSync.
 
-// How many notifications may be booked at once. iOS caps a single app at 64.
-export const MAX_NOTIFICATIONS = 60;
+// How many notifications may be booked at once. iOS caps a single app at 64;
+// Android at 500 alarms, shared with everything else the app sets.
+export const MAX_NOTIFICATIONS = Platform.OS === 'android' ? 400 : 60;
 
 // When reminders arrive for a birthday that has no time of its own (see
-// reminderTime.ts). The one exception is the 00:00 reminder important
-// birthdays get as the day begins, which keeps its own hour.
+// reminderTime.ts). The one exception is the 00:00 reminder every
+// birthday gets as the day begins, which keeps its own hour.
 export const REMINDER_HOUR = DEFAULT_REMINDER_TIME.hour;
 
 // Whether reminders are on at all. The one switch in settings.
@@ -150,8 +151,8 @@ export function planBirthdayNotifications(
     // birthdays had their own.
     const own = birthday.reminderTime ?? time;
 
-    // With the chosen time at 00:00, the day-of reminder and the 00:00 one an
-    // important birthday gets land on the same minute. One is enough.
+    // With the chosen time at 00:00, the day-of reminder and the 00:00 one
+    // land on the same minute. One is enough.
     // The day-of one is the one kept: it is the reminder the budget protects.
     const times = remindersFor(birthday.importance, birthday.earlyLead);
     const keyOf = (r: (typeof times)[number]) => {
