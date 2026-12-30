@@ -1,74 +1,98 @@
-# Kindred — Privacy Policy
+# Kindred: Privacy Policy
 
-_Last updated: 1 September 2026_
+_Last updated: 31 December 2026_
 
 Kindred ("the app") remembers birthdays for you: you save a name and a date, and
 the app reminds you before the day arrives. This policy explains what the app
-collects, why, and the choices you have. Kindred is a personal app for a single
-account; there is no sharing, no social layer, and no selling of data.
+does with that information. The short version: Kindred never sends it anywhere.
 
 ## Who is responsible
 
-Kindred is operated by Eren Suner. For any privacy question or request, contact
+Kindred is made by Eren Suner. For any privacy question, contact
 **erenn.suner@gmail.com**.
 
-## What we collect
+## What the app stores
 
-We only collect what you enter:
+Only what you enter or choose to import, and only on your device:
 
-- **Account data** — your email address and, optionally, your name and surname.
-  Used to sign you in and label your account.
-- **Birthdays** — for each one, a name, a date, and how much warning you want
-  before it. The year is optional; without it no age is recorded.
-- **Feedback you send** — if you use the feedback form, the message you write,
-  an optional reply address, and the app version and platform you sent it from.
+- **Birthdays**: for each one, a name, a date, how much warning you want before
+  it, and the reminder time you choose for it. The year is optional; without it
+  no age is recorded.
+- **Preferences**: language, theme, and whether reminders are on.
 
-We do **not** collect location, advertising identifiers, browsing history,
-contacts, photos, or analytics about how you tap around the app.
+## What the app does not do
+
+- There is no account and no sign-in.
+- Nothing is sent to a server. The app has no backend, and it makes no network
+  requests of its own.
+- There are no analytics, no advertising, no tracking and no crash reporting.
+- The app never accesses your photos, location, microphone or camera, and only
+  reads contacts or writes to your calendar when you explicitly tap the button
+  to do so.
+
+We cannot see, recover or delete your data, because we never have it.
 
 ## Device permissions
 
-- **Notifications** — to deliver the birthday reminders you set up. Reminders
-  are scheduled locally on your device; the app does not use push servers.
-  Optional.
+- **Notifications**: to deliver the birthday reminders you set up. Reminders are
+  scheduled locally on your device (including after a device restart); no push
+  service is used. Optional. Denying it disables reminders and nothing else.
+- **Alarms & reminders** (Android): lets reminders arrive at the exact minute you
+  chose. Optional. Without it a reminder can come a few minutes late.
+- **Contacts**: asked for only when you choose "Import from contacts". The app
+  reads names and birthdays from your device's address book solely to add them
+  to your local list on the phone. Contact details are never sent off the
+  device. Optional. Denying it disables that one feature.
+- **Calendar**: asked for only when you choose "Add to phone calendar" in
+  settings. The app writes your birthdays as yearly all-day events into your
+  phone's calendar and keeps their event IDs locally so it can update or remove
+  only the events it added. It does not read or modify your other calendar
+  events. Optional. Denying it disables that one feature.
 
-That is the only permission the app asks for. Denying it disables reminders and
-nothing else.
+Those are the only permissions the app asks for.
 
-## Where your data lives
+## Home screen widget
 
-Your data is stored in our backend provider, **Supabase**, which hosts the
-database. Access is protected by row-level security so that each account can
-reach only its own data. Data is transmitted over encrypted connections
-(HTTPS/TLS). The app uploads no files.
+On Android you can add a Kindred widget to your home screen. It shows the next
+birthdays from the list on your device and is drawn on your device; nothing is
+sent anywhere to show it.
 
-## Sharing
+## Backups
 
-We do not sell your data and we do not share it with advertisers. Data is
-processed only by the infrastructure providers needed to run the app (Supabase
-for storage; the app store and, if enabled, Sentry for crash diagnostics).
-Crash reports contain technical error information, not the names and dates you
-have saved.
+The app can produce a backup of your list as plain text, which you can send
+through your device's share sheet to an app or place you choose (for example
+Notes, email or a cloud drive). Where that copy goes, and how it is stored, is up
+to you and the service you send it to. Kindred does not send backups anywhere
+by itself.
+
+On Android, the operating system's own backup ("Back up to Google" / Google
+One backup) may include Kindred's data, if you have turned it on for your
+device. That backup is made by Android, not by Kindred, is stored in your own
+Google account, and on recent Android versions is end-to-end encrypted with your
+screen lock. It is what lets your list come back when you set up a new phone
+with the same Google account. You control it in your device's settings.
 
 ## Deleting your data
 
-You can delete your account at any time from **Settings → Security → Delete
-account**. This permanently removes your account and every birthday saved in it
-from our backend. The action cannot be undone.
+Delete a birthday from its edit screen. To remove everything, uninstall the app:
+this deletes all of its data from the device. Any backups you shared or calendar
+events you exported can be removed before uninstalling or deleted where you
+saved them.
 
-If you cannot sign in, [Deleting your account](delete-account.html) explains how
-to request deletion by email and exactly what is removed.
+## Earlier versions
+
+Versions before 3.0 stored the list in an online database behind an account.
+This version does not connect to that database and does not use an account.
 
 ## Children
 
-Kindred is not directed at children under 13 and we do not knowingly collect
-data from them.
+Kindred is not directed at children under 13 and does not collect data from
+anyone.
 
 ## Changes
 
-If this policy changes, the "last updated" date above will change. Continued use
-after an update means you accept the revised policy.
+If this policy changes, the "last updated" date above will change.
 
 ## Contact
 
-Questions or requests: **erenn.suner@gmail.com**.
+Questions: **erenn.suner@gmail.com**.
