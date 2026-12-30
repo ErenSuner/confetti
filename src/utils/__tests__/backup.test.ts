@@ -28,6 +28,27 @@ describe('serializeBackup / parseBackup', () => {
     expect(merged[0].nudges).toEqual(['3_weeks', '1_week', '3_days', 'day_start', 'day_of']);
   });
 
+  it('round-trips every pairing of importance and first reminder', () => {
+    const all = [
+      ['1_day', 'day_of'],
+      ['1_month', 'not_important', 'day_of'],
+      ['1_day', 'day_start', 'day_of'],
+      ['day_start', 'day_of'],
+    ].map((nudges, i) => ({ id: `${i}`, name: `P${i}`, date: '1990-02-01', nudges }));
+    const { rows: merged } = mergeBackup([], parseBackup(serializeBackup(all)));
+    expect(merged.map((r) => r.nudges)).toEqual(all.map((r) => r.nudges));
+  });
+
+  it('round-trips a per-person reminder time', () => {
+    const text = serializeBackup([
+      { id: 'c', name: 'Grace', date: '1906-12-09', nudges: ['3_days', 'day_of'], time: '18:30' },
+    ]);
+    const [entry] = parseBackup(text);
+    expect(entry).toEqual({ name: 'Grace', date: '1906-12-09', importance: 'medium', time: '18:30' });
+    const { rows: merged } = mergeBackup([], [entry], () => 'x');
+    expect(merged[0].time).toBe('18:30');
+  });
+
   it('reads a bare JSON export of the old table', () => {
     const exported = JSON.stringify([
       { id: 'uuid-1', user_id: 'u', name: 'Grace', date: '1906-12-09', nudges: ['3_days', 'day_of'] },

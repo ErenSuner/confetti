@@ -1,0 +1,57 @@
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+index 610d303..5f53858 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+@@ -12,6 +12,9 @@ import android.provider.Settings
+ import android.util.Log
+ import androidx.core.app.NotificationCompat
+ import androidx.core.app.RemoteInput
++import androidx.core.content.ContextCompat
++import androidx.core.graphics.drawable.toBitmap
++import expo.modules.notifications.R
+ import expo.modules.notifications.notifications.SoundResolver
+ import expo.modules.notifications.notifications.enums.NotificationPriority
+ import expo.modules.notifications.notifications.interfaces.INotificationContent
+@@ -147,7 +150,15 @@ open class ExpoNotificationBuilder(
+       )
+     )
+ 
+-    if (notificationContent.containsImage()) {
++    // Kindred: reminders for important birthdays carry a picture of their own.
++    val importantPicture = if (content.body?.optBoolean("important") == true) {
++      ContextCompat.getDrawable(context, R.drawable.kindred_important)?.toBitmap(192, 192)
++    } else {
++      null
++    }
++    if (importantPicture != null) {
++      builder.setLargeIcon(importantPicture)
++    } else if (notificationContent.containsImage()) {
+       val bitmap = notificationContent.getImage(context)
+       bitmap?.let { builder.setLargeIcon(it) }
+     } else {
+diff --git a/node_modules/expo-notifications/android/src/main/res/drawable/kindred_important.xml b/node_modules/expo-notifications/android/src/main/res/drawable/kindred_important.xml
+new file mode 100644
+index 0000000..282a230
+--- /dev/null
++++ b/node_modules/expo-notifications/android/src/main/res/drawable/kindred_important.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- A calendar leaf with a solid red head and a star on the day. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="96dp"
++    android:height="96dp"
++    android:viewportWidth="96"
++    android:viewportHeight="96">
++  <path
++      android:fillColor="#F1F1F2"
++      android:pathData="M18,4h60a14,14 0,0 1,14 14v60a14,14 0,0 1,-14 14h-60a14,14 0,0 1,-14 -14v-60a14,14 0,0 1,14 -14z" />
++  <path
++      android:fillColor="#D7312E"
++      android:pathData="M18,4h60a14,14 0,0 1,14 14v14h-88v-14a14,14 0,0 1,14 -14z" />
++  <path
++      android:fillColor="#FFFFFF"
++      android:pathData="M28,18m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0M48,18m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0M68,18m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
++  <path
++      android:fillColor="#D7312E"
++      android:pathData="M48.0,43.0 L52.3,54.0 L64.2,54.7 L55.0,62.3 L58.0,73.8 L48.0,67.4 L38.0,73.8 L41.0,62.3 L31.8,54.7 L43.7,54.0z" />
++</vector>

@@ -4,8 +4,14 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { YEARLY } from '@/utils/recurrence';
 import { getUpcomingOccurrences } from '@/utils/dates';
-import { DEFAULT_EARLY_LEAD, remindersFor, type EarlyLead, type Importance } from '@/utils/importance';
+import { remindersFor, type EarlyLead, type Importance } from '@/utils/importance';
 import i18n from '@/lib/i18n';
+import {
+  DEFAULT_REMINDER_TIME,
+  REMINDER_TIME_KEY,
+  parseTimeOfDay,
+  type TimeOfDay,
+} from '@/utils/reminderTime';
 
 // Scheduling every reminder the app makes.
 //
@@ -16,10 +22,10 @@ import i18n from '@/lib/i18n';
 // How many notifications may be booked at once. iOS caps a single app at 64.
 export const MAX_NOTIFICATIONS = 60;
 
-// When reminders arrive. One hour for all of them: a per-birthday time would be
-// a lot of picker for something nobody would ever change twice. The one
-// exception is the 00:00 reminder important birthdays get on the day itself.
-export const REMINDER_HOUR = 9;
+// When reminders arrive for a birthday that has no time of its own (see
+// reminderTime.ts). The one exception is the 00:00 reminder important
+// birthdays get as the day begins, which keeps its own hour.
+export const REMINDER_HOUR = DEFAULT_REMINDER_TIME.hour;
 
 // Whether reminders are on at all. The one switch in settings.
 export const NUDGES_KEY = '@settings_nudges';
@@ -35,12 +41,16 @@ export type YearlySlot = { month: number; day: number };
 
 export type ScheduledReminder = {
   id: string;
+  birthdayId: string;
   title: string;
   body: string;
   slot: YearlySlot;
   hour: number;
-  // Days before the birthday this one fires. Zero is the morning itself.
+  minute: number;
+  // Days before the birthday this one fires. Zero is the day itself.
   leadDays: number;
+  // Important birthdays carry a picture of their own beside the text.
+  important: boolean;
 };
 
 export type NotificationPlan = {
@@ -79,7 +89,14 @@ function slotFor(occurrence: Date, leadDays: number): YearlySlot {
   return { month: fireOn.getMonth() + 1, day: fireOn.getDate() };
 }
 
-function reminderFor(birthday: SimpleBirthday, leadDays: number, hour: number): ScheduledReminder | null {
+// `fixedHour` marks a reminder that keeps its own hour whatever the chosen
+// time; only those carry the hour in their id.
+function reminderFor(
+  birthday: SimpleBirthday,
+  leadDays: number,
+  at: TimeOfDay,
+  fixedHour: boolean,
+): ScheduledReminder | null {
   const occurrence = getUpcomingOccurrences(birthday.originalDate, YEARLY, 1)[0];
   if (!occurrence) return null;
 
@@ -95,13 +112,16 @@ function reminderFor(birthday: SimpleBirthday, leadDays: number, hour: number): 
         : i18n.t('notif_bday_days', { name: birthday.name, n: leadDays });
 
   return {
-    // The usual hour keeps the id older versions booked under.
-    id: hour === REMINDER_HOUR ? `bd_${birthday.id}_${leadDays}` : `bd_${birthday.id}_${leadDays}_h${hour}`,
+    // The usual reminder keeps the id older versions booked under.
+    id: fixedHour ? `bd_${birthday.id}_${leadDays}_h${at.hour}` : `bd_${birthday.id}_${leadDays}`,
+    birthdayId: birthday.id,
     title: i18n.t('notif_title_birthday', { name: birthday.name }),
     body,
     slot: slotFor(occurrence, leadDays),
-    hour,
+    hour: at.hour,
+    minute: at.minute,
     leadDays,
+    important: birthday.importance === 'high',
   };
 }
 
@@ -112,7 +132,7 @@ function reminderFor(birthday: SimpleBirthday, leadDays: number, hour: number): 
 // The sync is then only the part that talks to the OS.
 export function planBirthdayNotifications(
   birthdays: SimpleBirthday[],
-  hour: number = REMINDER_HOUR,
+  time: TimeOfDay = DEFAULT_REMINDER_TIME,
 ): NotificationPlan {
   // Soonest first, so that if the budget does run out it runs out on the
   // birthdays furthest away — the ones there is still time to notice.
@@ -126,10 +146,29 @@ export function planBirthdayNotifications(
   const early: ScheduledReminder[] = [];
 
   for (const birthday of ordered) {
-    for (const time of remindersFor(birthday.importance, birthday.earlyLead)) {
-      const reminder = reminderFor(birthday, time.leadDays, time.hour ?? hour);
+    // Each birthday's own time; the shared one only for rows saved before
+    // birthdays had their own.
+    const own = birthday.reminderTime ?? time;
+
+    // With the chosen time at 00:00, the day-of reminder and the 00:00 one an
+    // important birthday gets land on the same minute. One is enough.
+    // The day-of one is the one kept: it is the reminder the budget protects.
+    const times = remindersFor(birthday.importance, birthday.earlyLead);
+    const keyOf = (r: (typeof times)[number]) => {
+      const at = resolveTime(r.hour, own);
+      return `${r.leadDays}:${at.hour}:${at.minute}`;
+    };
+    const kept = new Map<string, (typeof times)[number]>();
+    for (const r of [...times].sort((x, y) => Number(x.hour !== null) - Number(y.hour !== null))) {
+      if (!kept.has(keyOf(r))) kept.set(keyOf(r), r);
+    }
+
+    for (const r of times) {
+      if (kept.get(keyOf(r)) !== r) continue;
+      const at = resolveTime(r.hour, own);
+      const reminder = reminderFor(birthday, r.leadDays, at, r.hour !== null);
       if (!reminder) continue;
-      if (time.leadDays === 0 && time.hour === null) dayOf.push(reminder);
+      if (r.leadDays === 0 && r.hour === null) dayOf.push(reminder);
       else early.push(reminder);
     }
   }
@@ -141,6 +180,11 @@ export function planBirthdayNotifications(
   return { scheduled, dropped: dayOf.length + early.length - scheduled.length };
 }
 
+// A reminder's own hour, or the chosen time when it has none.
+function resolveTime(hour: number | null, time: TimeOfDay): TimeOfDay {
+  return hour === null ? time : { hour, minute: 0 };
+}
+
 // When the next reminder for a birthday will actually arrive, worked out the
 // same way the schedule is — from the yearly slots — so what a screen promises
 // is what the phone will do, leap-year compromise included.
@@ -148,19 +192,20 @@ export function nextReminderAt(
   originalDate: string,
   importance: Importance,
   now: Date = new Date(),
-  early: EarlyLead = DEFAULT_EARLY_LEAD,
+  early?: EarlyLead,
+  time: TimeOfDay = DEFAULT_REMINDER_TIME,
 ): Date | null {
   const occurrence = getUpcomingOccurrences(originalDate, YEARLY, 1)[0];
   if (!occurrence) return null;
 
   let soonest: Date | null = null;
 
-  for (const time of remindersFor(importance, early)) {
-    const slot = slotFor(occurrence, time.leadDays);
-    const hour = time.hour ?? REMINDER_HOUR;
-    let at = new Date(now.getFullYear(), slot.month - 1, slot.day, hour, 0, 0, 0);
+  for (const r of remindersFor(importance, early)) {
+    const slot = slotFor(occurrence, r.leadDays);
+    const { hour, minute } = resolveTime(r.hour, time);
+    let at = new Date(now.getFullYear(), slot.month - 1, slot.day, hour, minute, 0, 0);
     if (at.getTime() <= now.getTime()) {
-      at = new Date(now.getFullYear() + 1, slot.month - 1, slot.day, hour, 0, 0, 0);
+      at = new Date(now.getFullYear() + 1, slot.month - 1, slot.day, hour, minute, 0, 0);
     }
     if (!soonest || at.getTime() < soonest.getTime()) soonest = at;
   }
@@ -175,7 +220,7 @@ function triggerFor(item: ScheduledReminder): Notifications.NotificationTriggerI
     month: item.slot.month - 1, // expo counts months from 0
     day: item.slot.day,
     hour: item.hour,
-    minute: 0,
+    minute: item.minute,
   };
 }
 
@@ -183,7 +228,7 @@ function triggerFor(item: ScheduledReminder): Notifications.NotificationTriggerI
 // signature would cancel and rebook the identical set of reminders, so the
 // second one is skipped.
 function signatureOf(plan: NotificationPlan): string {
-  return JSON.stringify(plan.scheduled.map((r) => [r.id, r.title, r.body, r.slot, r.hour]));
+  return JSON.stringify(plan.scheduled.map((r) => [r.id, r.title, r.body, r.slot, r.hour, r.minute, r.important]));
 }
 
 // This is called again for every change that touches the list — the load, a
@@ -198,11 +243,15 @@ let appliedSignature: string | null = null;
 // Cancels every scheduled notification and reschedules from scratch, so it has
 // to be given the complete list in one call. Two partial callers would wipe
 // each other's reminders.
+//
+// `time` is the fallback for birthdays without a time of their own; when it is
+// left out it is read from storage, where older versions kept the shared one.
 export function syncBirthdayNotifications(
   birthdays: SimpleBirthday[],
   nudgesEnabled?: boolean,
+  time?: TimeOfDay,
 ): Promise<void> {
-  syncQueue = syncQueue.catch(() => {}).then(() => runSync(birthdays, nudgesEnabled));
+  syncQueue = syncQueue.catch(() => {}).then(() => runSync(birthdays, nudgesEnabled, time));
   return syncQueue;
 }
 
@@ -222,7 +271,7 @@ async function mayNotify(): Promise<boolean> {
   }
 }
 
-async function runSync(birthdays: SimpleBirthday[], nudgesEnabled?: boolean) {
+async function runSync(birthdays: SimpleBirthday[], nudgesEnabled?: boolean, time?: TimeOfDay) {
   if (Platform.OS === 'web') return;
 
   // Checked before anything is cancelled. Permission is asked for on a
@@ -241,8 +290,17 @@ async function runSync(birthdays: SimpleBirthday[], nudgesEnabled?: boolean) {
     isEnabled = val === null ? true : val === 'true';
   }
 
+  let at = time;
+  if (at === undefined) {
+    try {
+      at = parseTimeOfDay(await AsyncStorage.getItem(REMINDER_TIME_KEY));
+    } catch {
+      at = DEFAULT_REMINDER_TIME;
+    }
+  }
+
   const plan = isEnabled
-    ? planBirthdayNotifications(birthdays)
+    ? planBirthdayNotifications(birthdays, at)
     : { scheduled: [], dropped: 0 };
 
   // Worked out before anything is cancelled: if this run would rebuild exactly
@@ -275,7 +333,14 @@ async function runSync(birthdays: SimpleBirthday[], nudgesEnabled?: boolean) {
   for (const item of plan.scheduled) {
     try {
       await Notifications.scheduleNotificationAsync({
-        content: { title: item.title, body: item.body, sound: true },
+        content: {
+          title: item.title,
+          body: item.body,
+          sound: true,
+          // `important` is read by patches/expo-notifications+*.patch, which
+          // gives the notification its picture on Android.
+          data: { birthdayId: item.birthdayId, ...(item.important && { important: true }) },
+        },
         // `type` is not optional. Without it expo walks past every schedulable
         // trigger, falls through to the Android channel branch, and the
         // notification is delivered on the spot — which is how a fresh account
@@ -300,4 +365,40 @@ async function runSync(birthdays: SimpleBirthday[], nudgesEnabled?: boolean) {
 export function __resetNotificationSyncState() {
   syncQueue = Promise.resolve();
   appliedSignature = null;
+}
+
+export class NotificationPermissionError extends Error {
+  constructor() {
+    super('Notification permission was not granted.');
+    this.name = 'NotificationPermissionError';
+  }
+}
+
+// Sends one notification straight away, through the same channel the reminders
+// use, so the person can see what a reminder looks and sounds like on this
+// phone. Delivered at once rather than scheduled: a scheduled one could be
+// cancelled by a sync running in the meantime, which cancels everything.
+export async function sendTestNotification(): Promise<void> {
+  if (Platform.OS === 'web') return;
+
+  let { granted, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (!granted && canAskAgain) ({ granted } = await Notifications.requestPermissionsAsync());
+  if (!granted) throw new NotificationPermissionError();
+
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('reminders', {
+      name: i18n.t('notif_channel'),
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
+
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: i18n.t('test_notification_title'),
+      body: i18n.t('test_notification_body'),
+      sound: true,
+    },
+    // A channel-only trigger is delivered immediately on Android; iOS takes null.
+    trigger: Platform.OS === 'android' ? { channelId: 'reminders' } : null,
+  });
 }

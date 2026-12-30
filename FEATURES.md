@@ -41,9 +41,11 @@ One object.
 
 - **Name**: free text. Whatever the user calls this person.
 - **Date**: day and month, required. Year optional; without it there is no age.
-- **Importance**: one of three levels. It decides how much warning the reminder
-  gives. An important birthday also has a first-reminder lead: one, two or
-  three weeks, or a month.
+- **Important**: yes or no. An important birthday stands out: the head of its
+  leaf and of its widget is printed solid red, its list row says "Important",
+  and its notifications carry a picture (Android).
+- **First reminder**: on the day, one or three days, one, two or three weeks, or
+  a month before. Open to every birthday, important or not.
 
 Nothing else. No photo, no emoji, no relationship, no phone number, no notes.
 Anything the user wants to remember beyond the date belongs in a different app.
@@ -52,7 +54,7 @@ Anything the user wants to remember beyond the date belongs in a different app.
 
 ## 3. Every capability
 
-**Adding**: name, date, importance. One sheet, three fields, one button.
+**Adding**: name, date, importance, first reminder. One sheet, one button.
 
 **Editing**: the same sheet with the values filled in, plus delete.
 
@@ -64,27 +66,46 @@ next birthday is given more room than the rest, because it is the one thing the
 user came to see. A search field appears once the list is long enough to need
 one.
 
-**Age**: when a year was given, the list and the notification both say what age
-this one turns. When it was skipped, neither mentions age at all.
+**Age**: when a year was given, the list, the next-birthday leaf and the widget
+say what age this one turns. When it was skipped, none of them mentions age.
+Notifications never do: a yearly reminder says the same thing every year, so an
+age in it would be wrong from the second year on.
 
 **Reminding**: the job the app exists to do. The day itself always fires,
-whatever else is set. Importance adds one earlier warning:
+whatever else is set. The first reminder adds an earlier warning, and importance
+adds more on the way to the day:
 
-| Importance | Reminder |
+| Birthday | Reminders |
 |---|---|
-| Low | On the morning of the day |
-| Medium | Three days before, and on the morning of the day |
-| Important | The chosen first reminder (1, 2 or 3 weeks, or a month before), a week before, three days before, at 00:00 as the day begins, and on the morning of the day |
+| Ordinary | The chosen first reminder, and on the day |
+| Important | The chosen first reminder, a week and three days before (when closer than the first), at 00:00 as the day begins, and at the reminder time on the day |
 
-Reminders arrive at 09:00 local time, except the 00:00 one. They are scheduled on the device; nothing
-is pushed from a server. There is a master switch in settings to turn them off
+Reminders arrive at the reminder time, 09:00 unless changed in settings (any
+time, in five-minute steps). The 00:00 one important birthdays get keeps its
+own time. At a reminder time of 00:00, every reminder arrives at the midnight
+that begins its day — for the birthday itself, the midnight between the evening
+before and the day — and settings and the form say so in words; the two day-of
+reminders of an important birthday are then one. They are scheduled on the
+device; nothing is pushed from a server. There is a master switch in settings to turn them off
 entirely, and a warning if the operating system has denied permission.
 
 **Backup**: the whole list as a short piece of text, sent through the system
 share sheet (to Notes, mail, a drive). Restoring means pasting that text back.
 Restoring only adds; it never removes or replaces what is already on the phone,
-and it skips birthdays that are already there. This is the only protection
-against a lost phone, so it has to be easy to find.
+and it skips birthdays that are already there. On Android the app also allows
+the operating system's own backup (allowBackup), so with "Back up to Google" on,
+the list comes back on a new phone set up with the same account. The app adds
+no backup of its own: a copy kept on the same phone would be lost with it.
+
+**Phone calendar**: on request, the list is written into a calendar of the
+app's own, named Kindred, on the phone: one all-day event per birthday,
+repeating yearly, with no alarms (the app already reminds). Exporting again
+replaces that calendar whole; removing it takes away exactly what was added.
+
+**Home screen widget** (Android): the next birthday as a small calendar leaf,
+and, when the widget is wide enough, the next few beside it. Tapping it opens
+the app. It redraws when the list changes and every half hour, so the day turns
+over with the app closed.
 
 **Preferences**: language (Turkish, English) and theme (system, light, dark).
 
@@ -95,8 +116,8 @@ against a lost phone, so it has to be easy to find.
 | Screen | What it is |
 |---|---|
 | Home | The list of birthdays. The only main screen. |
-| Add / Edit birthday | A sheet: name, date, importance |
-| Settings | Reminders, theme, language, data |
+| Add / Edit birthday | A sheet: name, date, importance, first reminder |
+| Settings | Reminders and their time, theme, language, data, calendar |
 | Backup | Share a backup, restore from one |
 
 There is no welcome screen and no sign-in. The app opens on the list.

@@ -1,10 +1,10 @@
 # Kindred: Privacy Policy
 
-_Last updated: 16 December 2026_
+_Last updated: 17 December 2026_
 
 Kindred ("the app") remembers birthdays for you: you save a name and a date, and
 the app reminds you before the day arrives. This policy explains what the app
-does with that information. The short version: it never leaves your phone.
+does with that information. The short version: Kindred never sends it anywhere.
 
 ## Who is responsible
 
@@ -13,10 +13,11 @@ Kindred is made by Eren Suner. For any privacy question, contact
 
 ## What the app stores
 
-Only what you enter, and only on your device:
+Only what you enter or choose to import, and only on your device:
 
-- **Birthdays**: for each one, a name, a date, and how much warning you want
-  before it. The year is optional; without it no age is recorded.
+- **Birthdays**: for each one, a name, a date, how much warning you want before
+  it, and the reminder time you choose for it. The year is optional; without it
+  no age is recorded.
 - **Preferences**: language, theme, and whether reminders are on.
 
 ## What the app does not do
@@ -25,18 +26,34 @@ Only what you enter, and only on your device:
 - Nothing is sent to a server. The app has no backend, and it makes no network
   requests of its own.
 - There are no analytics, no advertising, no tracking and no crash reporting.
-- The app does not read your contacts, photos, location or any other data on
-  your device.
+- The app never accesses your photos, location, microphone or camera, and only
+  reads contacts or writes to your calendar when you explicitly tap the button
+  to do so.
 
 We cannot see, recover or delete your data, because we never have it.
 
 ## Device permissions
 
 - **Notifications**: to deliver the birthday reminders you set up. Reminders are
-  scheduled locally on your device; no push service is used. Optional. Denying
-  it disables reminders and nothing else.
+  scheduled locally on your device (including after a device restart); no push
+  service is used. Optional. Denying it disables reminders and nothing else.
+- **Contacts**: asked for only when you choose "Import from contacts". The app
+  reads names and birthdays from your device's address book solely to add them
+  to your local list on the phone. Contact details are never sent off the
+  device. Optional. Denying it disables that one feature.
+- **Calendar**: asked for only when you choose "Add to phone calendar" in
+  settings. The app writes your birthdays as yearly all-day events into your
+  phone's calendar and keeps their event IDs locally so it can update or remove
+  only the events it added. It does not read or modify your other calendar
+  events. Optional. Denying it disables that one feature.
 
-That is the only permission the app asks for.
+Those are the only permissions the app asks for.
+
+## Home screen widget
+
+On Android you can add a Kindred widget to your home screen. It shows the next
+birthdays from the list on your device and is drawn on your device; nothing is
+sent anywhere to show it.
 
 ## Backups
 
@@ -46,11 +63,19 @@ Notes, email or a cloud drive). Where that copy goes, and how it is stored, is u
 to you and the service you send it to. Kindred does not send backups anywhere
 by itself.
 
+On Android, the operating system's own backup ("Back up to Google" / Google
+One backup) may include Kindred's data, if you have turned it on for your
+device. That backup is made by Android, not by Kindred, is stored in your own
+Google account, and on recent Android versions is end-to-end encrypted with your
+screen lock. It is what lets your list come back when you set up a new phone
+with the same Google account. You control it in your device's settings.
+
 ## Deleting your data
 
 Delete a birthday from its edit screen. To remove everything, uninstall the app:
-this deletes all of its data from the device. Any backups you shared are not
-affected; delete those where you saved them.
+this deletes all of its data from the device. Any backups you shared or calendar
+events you exported can be removed before uninstalling or deleted where you
+saved them.
 
 ## Earlier versions
 

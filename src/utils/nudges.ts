@@ -15,6 +15,12 @@ export const DAY_OF = 'day_of';
 // PRESET_OFFSET_DAYS.
 export const DAY_START = 'day_start';
 
+// Says that a row reminded a week or more ahead is not an important one.
+// Before importance and the lead time were separate choices, a week of warning
+// was what important meant, and rows saved then are still read that way. Not a
+// lead time either.
+export const NOT_IMPORTANT = 'not_important';
+
 // The day itself is not optional: a birthday arriving with no warning at all
 // defeats the point of the app. It is scheduled whether or not it was chosen.
 export const ALWAYS_ON_NUDGES = [DAY_OF];

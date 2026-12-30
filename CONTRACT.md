@@ -18,6 +18,7 @@ app small is what makes it worth having.
 src/app/**          every screen and the navigation layout
 src/components/**   every component
 src/theme/**        tokens, type scale, ThemeContext
+src/widget/**       the Android home screen widget's look and its sync
 ```
 
 New files anywhere are fine.
@@ -29,7 +30,8 @@ src/context/**            read from these; do not restructure them
 src/utils/**              dates, recurrence, nudges, importance,
                           notifications, notificationPermission,
                           birthdayStore, backup, loadError,
-                          reminderPreference, search, countdownLabel
+                          reminderPreference, reminderTime, calendarExport,
+                          upcoming, search, countdownLabel
 src/data/mock.ts          the shared SimpleBirthday type
 **/__tests__/**           the logic tests
 ```
@@ -50,8 +52,11 @@ One AsyncStorage key, `kindred.birthdays.v1` (`STORE_KEY` in
 ```
 
 On web the same key lives in `localStorage`. Only `birthdayStore.ts` reads or
-writes it. Settings are separate keys: `themePref`, `app_language` and
-`@settings_nudges` (the reminders master switch).
+writes it (and `peekBirthdays()` there is the one read-only way in, for the
+widget, which runs outside the app's write queue and must never write).
+Settings are separate keys: `themePref`, `app_language`, `@settings_nudges`
+(the reminders master switch), `@settings_reminder_time` (`"HH:MM"`, absent
+means 09:00) and `@calendar_export_id` (the calendar an export made).
 
 ### Rules the store keeps
 
@@ -124,12 +129,13 @@ nothing".
 
 ### Mounted once, near the root
 
-Four pieces of global furniture. If the navigation shell forgets them, real
+Five pieces of global furniture. If the navigation shell forgets them, real
 features go silent:
 
 | Component | What dies without it |
 |---|---|
 | `<NotificationSync />` | All reminders. Nothing is ever scheduled. |
+| `<WidgetSync />` | The widget catching up when the list changes; it waits for Android's half-hourly redraw instead. |
 | `<UndoSnackbar />` | Undo. Deletions become instant and final. |
 | `<HeldNotice />` | The "saved, reminder armed" confirmation after a save. |
 | `<AppErrorBoundary>` | A render error becomes a blank white screen. |
@@ -193,6 +199,15 @@ with `syncBirthdayNotifications(birthdays, value)`, because it has the list.
 Screens that promise a reminder check this first, so they never promise one
 while the switch is off.
 
+### `useReminderTime()`
+
+Same module. Returns `[time, setTime, ready]`: the time of day reminders arrive
+(`TimeOfDay`, `{ hour, minute }`), stored under `REMINDER_TIME_KEY`. `ready` is
+false until the stored value has been read; before that `time` is only the
+default and nothing should be scheduled from it. Unlike the switch, setting it
+needs no reschedule from the caller: `NotificationSync` watches it. Anything
+that promises a time passes it to `nextReminderAt`.
+
 ---
 
 ## Helpers worth using rather than reinventing
@@ -205,12 +220,21 @@ while the switch is off.
                       SKIPPED_YEAR
 @/utils/importance    Importance, IMPORTANCE_ORDER, DEFAULT_IMPORTANCE,
                       EarlyLead, EARLY_LEAD_ORDER, DEFAULT_EARLY_LEAD,
+                      LEVEL_EARLY_LEAD, importanceFor,
                       remindersFor, nudgesForImportance, importanceFromNudges,
                       earlyLeadFromNudges, leadDaysFor
 @/utils/countdownLabel  daysChipLabel, daysLongLabel
 @/utils/nudges        PRESET_OFFSET_DAYS, DAY_OF
-@/utils/notifications syncBirthdayNotifications, planBirthdayNotifications,
-                      nextReminderAt, REMINDER_HOUR
+@/utils/notifications syncBirthdayNotifications(birthdays, enabled?, time?),
+                      planBirthdayNotifications(birthdays, time?),
+                      nextReminderAt(date, importance, now?, early?, time?),
+                      REMINDER_HOUR
+@/utils/reminderTime  TimeOfDay, DEFAULT_REMINDER_TIME, MINUTE_STEP,
+                      formatTimeOfDay, parseTimeOfDay, isMidnight, sameTime
+@/utils/calendarExport  exportToCalendar, removeFromCalendar,
+                      hasExportedCalendar, calendarEventsFor,
+                      CalendarPermissionError
+@/utils/upcoming      upcomingBirthdays(rows, count)
 @/utils/notificationPermission   useNotificationPermission()
 @/utils/loadError     describeLoadError, describeWriteError, isStorageFull
 @/utils/search        matchesQuery
@@ -226,22 +250,42 @@ reminder 13 December, 09:00") must ask it rather than add days themselves.
 
 ### How importance is stored
 
-There is no separate field. Importance is written into `nudges` as the reminder
-preset it means:
+The user makes two separate choices: whether the birthday is important, and how
+early its first reminder comes (`EarlyLead`: `day_of`, `1_day`, `3_days`,
+`1_week`, `2_weeks`, `3_weeks`, `1_month`; new birthdays start on `3_days`).
+`importanceFor(important, early)` turns them into an `Importance` level.
+
+There is no separate field for either. Both are written into `nudges` as the
+reminder presets they mean:
 
 | Importance | `nudges` | Fires |
 |---|---|---|
-| `low` | `['day_of']` | 09:00 on the day |
-| `medium` | `['3_days', 'day_of']` | three days before, and 09:00 on the day |
-| `high` | `[early, '1_week', '3_days', 'day_start', 'day_of']` | the early lead, a week before, three days before, 00:00 and 09:00 on the day |
+| `low` | `['day_of']` | the reminder time on the day |
+| `medium` | `[early, 'day_of']` | the early lead, and on the day |
+| `high` | `[early, '1_week', '3_days', 'day_start', 'day_of']` | the early lead, a week before, three days before, 00:00 and the reminder time on the day |
 
-For `high` the user also picks how early the first reminder comes
-(`EarlyLead`: `1_week`, `2_weeks`, `3_weeks`, `1_month`; new birthdays start
-on `3_weeks`). When it is `1_week`, the separate week reminder is not written
-twice. `remindersFor(importance, early)` is the one list of times the
-scheduler and `nextReminderAt` both read. `earlyLeadFromNudges` reads the
-choice back; important rows from before it existed read as `1_week`. Backups
-write it as `early` on important entries.
+For `high`, `1_week` and `3_days` are only written when they are closer to the
+day than the early lead. An early lead of `day_of` writes no early preset.
+
+Two entries are not lead times. `day_start` marks an important birthday.
+`not_important` is written on a `medium` row reminded a week or more ahead,
+because rows from before the two choices were separate used a week of warning to
+mean important, and are still read that way.
+
+Every reminder fires at the chosen reminder time (09:00 by default) except
+`day_start`, which is always 00:00. When the chosen time is itself 00:00 the two
+day-of reminders coincide and only `day_of` is booked.
+
+`remindersFor(importance, early)` is the one list of times the scheduler and
+`nextReminderAt` both read. `earlyLeadFromNudges` reads the lead back. Backups
+write it as `early` on important entries, and on the others when it is not
+`3_days`.
+
+Reminders of important birthdays carry `data.important`. On Android,
+`patches/expo-notifications+*.patch` reads it and puts a picture beside the
+text. The patch only takes effect because `expo.autolinking.android.buildFromSource`
+in `package.json` has the module compiled from source; by default Expo links a
+prebuilt copy and ignores the patched files.
 
 `day_of` is added on read whatever the row says. A birthday that arrives with no
 warning at all defeats the point of the app. Rows written by older versions with

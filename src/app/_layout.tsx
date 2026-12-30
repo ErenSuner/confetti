@@ -17,6 +17,8 @@ import i18n from '@/lib/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import { BirthdaysProvider, useBirthdays } from '@/context/BirthdaysContext';
 import { NotificationSync } from '@/components/NotificationSync';
+import { NotificationResponseSync } from '@/components/NotificationResponseSync';
+import { WidgetSync } from '@/widget/WidgetSync';
 import { UndoProvider } from '@/context/UndoContext';
 import { UndoSnackbar } from '@/components/UndoSnackbar';
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
@@ -64,6 +66,7 @@ function Navigation() {
       <Stack.Screen name="index" />
       <Stack.Screen name="settings/index" />
       <Stack.Screen name="settings/backup" />
+      <Stack.Screen name="settings/privacy" />
       <Stack.Screen
         name="birthday/new"
         options={{ presentation: 'modal', animation: Platform.OS === 'android' ? 'slide_from_bottom' : 'default' }}
@@ -93,6 +96,8 @@ function ThemedApp() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <NotificationSync />
+      <NotificationResponseSync />
+      <WidgetSync />
       <Navigation key={lang} />
       <HeldNotice />
       <UndoSnackbar />

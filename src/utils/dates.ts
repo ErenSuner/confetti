@@ -13,15 +13,22 @@ export function getOrdinal(n: number) {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
+function currentLang(): string {
+  return (i18n.language || 'en').split('-')[0].toLowerCase();
+}
+
 // A long date, written the way the current language does it: English keeps the
-// ordinal ("August 3rd, 2026"); Turkish has no ordinals and leads with the day
-// ("3 Ağustos 2026").
+// ordinal ("August 3rd, 2026"); German uses a dot ("3. August 2026"); Spanish
+// and Portuguese use "de" ("3 de Agosto de 2026"); others lead with the day.
 function formatLongDate(date: Date): string {
   const month = i18n.t(`month_${date.getMonth()}`);
   const day = date.getDate();
   const year = date.getFullYear();
-  if (i18n.language === 'tr') return `${day} ${month} ${year}`;
-  return `${month} ${getOrdinal(day)}, ${year}`;
+  const lang = currentLang();
+  if (lang === 'en') return `${month} ${getOrdinal(day)}, ${year}`;
+  if (lang === 'de') return `${day}. ${month} ${year}`;
+  if (lang === 'es' || lang === 'pt') return `${day} de ${month} de ${year}`;
+  return `${day} ${month} ${year}`;
 }
 
 export type Occurrence = {
@@ -205,10 +212,15 @@ export function monthKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
-// "3 August" without a year: "August 3" in English, "3 Ağustos" in Turkish.
+// "3 August" without a year, idiomatic per language.
 export function formatDayMonth(date: Date): string {
   const month = monthName(date);
-  return i18n.language === 'tr' ? `${date.getDate()} ${month}` : `${month} ${date.getDate()}`;
+  const day = date.getDate();
+  const lang = currentLang();
+  if (lang === 'en') return `${month} ${day}`;
+  if (lang === 'de') return `${day}. ${month}`;
+  if (lang === 'es' || lang === 'pt') return `${day} de ${month}`;
+  return `${day} ${month}`;
 }
 
 // A stored birthday as the person was born: "3 Ağustos 1990", or "3 Ağustos"
@@ -218,7 +230,10 @@ export function formatBirthDate(stored: string): string {
   const date = new Date(2024, month - 1, day);
   const dayMonth = formatDayMonth(date);
   if (!year || year <= SKIPPED_YEAR) return dayMonth;
-  return i18n.language === 'tr' ? `${dayMonth} ${year}` : `${dayMonth}, ${year}`;
+  const lang = currentLang();
+  if (lang === 'en') return `${dayMonth}, ${year}`;
+  if (lang === 'es' || lang === 'pt') return `${dayMonth} de ${year}`;
+  return `${dayMonth} ${year}`;
 }
 
 // The moment a reminder arrives, written out in full: "Monday, July 27 at
@@ -228,12 +243,17 @@ export function formatReminderMoment(date: Date, today: Date = startOfToday()): 
   const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   const later = date.getFullYear() !== today.getFullYear();
   const weekday = weekdayName(date);
-  if (i18n.language === 'tr') {
+  const lang = currentLang();
+  if (lang === 'tr') {
     const dayMonth = `${formatDayMonth(date)}${later ? ` ${date.getFullYear()}` : ''}`;
     return `${dayMonth} ${weekday}, ${time}`;
   }
-  const dayMonth = `${formatDayMonth(date)}${later ? `, ${date.getFullYear()}` : ''}`;
-  return `${weekday}, ${dayMonth} at ${time}`;
+  if (lang === 'en') {
+    const dayMonth = `${formatDayMonth(date)}${later ? `, ${date.getFullYear()}` : ''}`;
+    return `${weekday}, ${dayMonth} at ${time}`;
+  }
+  const yearPart = later ? (lang === 'es' || lang === 'pt' ? ` de ${date.getFullYear()}` : ` ${date.getFullYear()}`) : '';
+  return `${weekday}, ${formatDayMonth(date)}${yearPart}, ${time}`;
 }
 
 // Days in a month, with February given its 29th when the year is unknown —

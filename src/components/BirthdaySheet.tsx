@@ -11,12 +11,19 @@ import { HeaderAction, ScreenHeader } from '@/components/ScreenHeader';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import { formatReminderMoment } from '@/utils/dates';
-import type { EarlyLead, Importance } from '@/utils/importance';
+import { importanceFor, type EarlyLead, type Importance } from '@/utils/importance';
 import { describeWriteError } from '@/utils/loadError';
 import { nextReminderAt } from '@/utils/notifications';
 import { useRemindersEnabled } from '@/utils/reminderPreference';
+import type { TimeOfDay } from '@/utils/reminderTime';
 
-export type SavedBirthday = { name: string; date: string; importance: Importance; earlyLead: EarlyLead };
+export type SavedBirthday = {
+  name: string;
+  date: string;
+  importance: Importance;
+  earlyLead: EarlyLead;
+  time: TimeOfDay;
+};
 
 // The sheet both "new" and "edit" open in: Cancel on the left, Save on the
 // right, the form between. One screen's worth of work, so one primary action,
@@ -54,8 +61,9 @@ export function BirthdaySheet({
     const saved: SavedBirthday = {
       name: draft.name.trim(),
       date: toStoredDate(draft.date),
-      importance: draft.importance,
+      importance: importanceFor(draft.important, draft.earlyLead),
       earlyLead: draft.earlyLead,
+      time: draft.time,
     };
 
     setError(null);
@@ -65,7 +73,7 @@ export function BirthdaySheet({
       close();
       // The reassurance is the product: say the job has been taken on, and
       // say when the reminder will come rather than leaving them to hope.
-      const next = remindersOn ? nextReminderAt(saved.date, saved.importance, new Date(), saved.earlyLead) : null;
+      const next = remindersOn ? nextReminderAt(saved.date, saved.importance, new Date(), saved.earlyLead, saved.time) : null;
       showHeld(
         t('saved_name', { name: saved.name }),
         next ? t('next_reminder', { when: formatReminderMoment(next) }) : undefined,

@@ -13,7 +13,8 @@ import { Txt } from '@/components/Txt';
 import { useBirthdays } from '@/context/BirthdaysContext';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
-import { DEFAULT_EARLY_LEAD } from '@/utils/importance';
+import { LEVEL_EARLY_LEAD } from '@/utils/importance';
+import { useReminderTime } from '@/utils/reminderPreference';
 
 export default function EditBirthday() {
   const { t } = useTranslation();
@@ -21,6 +22,9 @@ export default function EditBirthday() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getBirthday, updateBirthday, deleteBirthdayWithUndo } = useBirthdays();
+  // The time older versions shared between every birthday: what a birthday
+  // saved before it had its own time is still reminded at.
+  const [sharedTime] = useReminderTime();
 
   const live = getBirthday(String(id));
   // Kept so the sheet can close on the birthday it showed: a deletion hides it
@@ -59,8 +63,9 @@ export default function EditBirthday() {
       initial={{
         name: birthday.name,
         date: fromStoredDate(birthday.originalDate),
-        importance: birthday.importance,
-        earlyLead: birthday.importance === 'high' ? (birthday.earlyLead ?? DEFAULT_EARLY_LEAD) : DEFAULT_EARLY_LEAD,
+        important: birthday.importance === 'high',
+        earlyLead: birthday.earlyLead ?? LEVEL_EARLY_LEAD[birthday.importance],
+        time: birthday.reminderTime ?? sharedTime,
       }}
       onSave={(saved) => updateBirthday(birthday.id, saved)}
       footer={

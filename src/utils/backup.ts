@@ -1,5 +1,6 @@
 import { isValidStoredDate, newId, type StoredBirthday } from '@/utils/birthdayStore';
 import {
+  DEFAULT_EARLY_LEAD,
   DEFAULT_IMPORTANCE,
   IMPORTANCE_ORDER,
   earlyLeadFromNudges,
@@ -10,6 +11,7 @@ import {
   type Importance,
 } from '@/utils/importance';
 import { normalizeForSearch } from '@/utils/search';
+import { parseOptionalTimeOfDay, serializeTimeOfDay } from '@/utils/reminderTime';
 
 // Backups, as plain text.
 //
@@ -21,9 +23,16 @@ import { normalizeForSearch } from '@/utils/search';
 
 export const BACKUP_FORMAT = 'kindred-backup';
 
-// `early` is only written for important birthdays: how early their first
-// reminder comes.
-export type BackupEntry = { name: string; date: string; importance: Importance; early?: EarlyLead };
+// `early` is how early the first reminder comes. It is always written for
+// important birthdays, and for the others only when it is not the usual three
+// days. `time` is the birthday's own reminder time, "HH:MM".
+export type BackupEntry = {
+  name: string;
+  date: string;
+  importance: Importance;
+  early?: EarlyLead;
+  time?: string;
+};
 
 export type BackupDocument = {
   format: typeof BACKUP_FORMAT;
@@ -48,15 +57,21 @@ export function serializeBackup(rows: StoredBirthday[], now: Date = new Date()):
     exportedAt: now.toISOString(),
     birthdays: rows.map((row) => {
       const importance = importanceFromNudges(row.nudges);
+      const early = earlyLeadFromNudges(row.nudges);
       return {
         name: row.name,
         date: row.date,
         importance,
-        ...(importance === 'high' && { early: earlyLeadFromNudges(row.nudges) }),
+        ...(writesEarly(importance, early) && { early }),
+        ...(row.time && { time: row.time }),
       };
     }),
   };
   return JSON.stringify(doc, null, 2);
+}
+
+function writesEarly(importance: Importance, early: EarlyLead): boolean {
+  return importance === 'high' || (importance === 'medium' && early !== DEFAULT_EARLY_LEAD);
 }
 
 function entryFrom(raw: unknown): BackupEntry | null {
@@ -82,11 +97,19 @@ function entryFrom(raw: unknown): BackupEntry | null {
     importance = importanceFromNudges(nudges);
   }
 
-  if (importance !== 'high') return { name, date, importance };
+  const parsedTime = parseOptionalTimeOfDay(item.time);
+  const withTime = parsedTime ? { time: serializeTimeOfDay(parsedTime) } : {};
 
-  // A backup from before the choice existed meant a week ahead.
-  const early = isEarlyLead(item.early) ? item.early : earlyLeadFromNudges(nudges ?? []);
-  return { name, date, importance, early };
+  // A backup from before the choice existed meant a week ahead for an
+  // important birthday and three days for the rest.
+  const early = isEarlyLead(item.early)
+    ? item.early
+    : nudges
+      ? earlyLeadFromNudges(nudges)
+      : importance === 'high'
+        ? '1_week'
+        : DEFAULT_EARLY_LEAD;
+  return { name, date, importance, ...(writesEarly(importance, early) && { early }), ...withTime };
 }
 
 // The birthdays in a pasted backup.
@@ -145,6 +168,7 @@ export function mergeBackup(
       name: entry.name,
       date: entry.date,
       nudges: nudgesForImportance(entry.importance, entry.early),
+      ...(entry.time && { time: entry.time }),
     });
     added++;
   }

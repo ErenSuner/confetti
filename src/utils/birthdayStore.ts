@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { parseOptionalTimeOfDay, serializeTimeOfDay } from '@/utils/reminderTime';
 
 // Where the birthdays live: one key in the phone's own storage.
 //
@@ -28,6 +29,9 @@ export type StoredBirthday = {
   date: string;
   // The reminder presets — see @/utils/importance for how they are written.
   nudges: string[];
+  // "HH:MM", when this birthday's reminders come. Absent on rows saved before
+  // each birthday had its own time; those use the old shared one.
+  time?: string;
 };
 
 type Envelope = { version: 1; rows: StoredBirthday[] };
@@ -74,7 +78,9 @@ export function sanitizeRow(raw: unknown): StoredBirthday | null {
     ? row.nudges.filter((n): n is string => typeof n === 'string')
     : [];
 
-  return { id, name, date: row.date, nudges };
+  const time = parseOptionalTimeOfDay(row.time);
+
+  return { id, name, date: row.date, nudges, ...(time && { time: serializeTimeOfDay(time) }) };
 }
 
 // Unique enough for one person's list on one phone. Time first, so ids sort by
@@ -162,4 +168,18 @@ export async function loadBirthdays(): Promise<StoredBirthday[]> {
     // so they are never read again.
   }
   return legacy.rows;
+}
+
+// The list as it is stored, read without side effects: no migration, no
+// copy of an unreadable document, no write of any kind. For readers that run
+// outside the app's own write queue — the home screen widget — and so must
+// never write. An unreadable or missing document reads as null.
+export async function peekBirthdays(): Promise<StoredBirthday[] | null> {
+  try {
+    const raw = await AsyncStorage.getItem(STORE_KEY);
+    if (raw === null) return null;
+    return sanitizeRows((JSON.parse(raw) as Envelope)?.rows);
+  } catch {
+    return null;
+  }
 }

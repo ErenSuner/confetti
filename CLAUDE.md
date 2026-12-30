@@ -45,6 +45,10 @@ product decision, not a refactor: raise it first.
 - **AsyncStorage**: the only store. One JSON document under
   `kindred.birthdays.v1` (`localStorage` on web).
 - **expo-notifications**: local reminders only, no push.
+- **expo-calendar**: writes the list into a local "Kindred" calendar on request.
+- **react-native-android-widget**: the Android home screen widget. Its
+  background task is registered in `index.js`, the app's entry point (it wraps
+  `expo-router/entry`). Needs a native build; there is nothing to see on web.
 - **i18next / react-i18next**: Turkish + English (`src/locales/{tr,en}.json`).
 - **react-native-reanimated** for the segmented control and list motion;
   **gesture-handler** for the root view.
@@ -81,11 +85,13 @@ disturbing the logic underneath**. Respecting this line is the whole point.
 src/app/**        Screens + navigation (expo-router). REWRITE FREELY.
 src/components/**  UI components. REWRITE FREELY.
 src/theme/**       tokens, type scale, ThemeContext. REWRITE FREELY.
+src/widget/**      Android home screen widget (look, background task, sync). REWRITE FREELY.
 
 src/context/**    React providers exposing the Context APIs. READ, DON'T RESTRUCTURE.
 src/utils/**       dates, recurrence, nudges, importance, notifications,
                    notificationPermission, birthdayStore, backup, loadError,
-                   reminderPreference, search, countdownLabel. LEAVE ALONE.
+                   reminderPreference, reminderTime, calendarExport, upcoming,
+                   search, countdownLabel. LEAVE ALONE.
 src/data/mock.ts   the SimpleBirthday type. LEAVE ALONE.
 **/__tests__/**    Logic tests. LEAVE ALONE.
 ```
@@ -112,7 +118,7 @@ Context APIs are documented exhaustively in CONTRACT.md: `useBirthdays()`,
 src/app/index.tsx             home: next birthday leaf, month-grouped list, add button
 src/app/birthday/new.tsx      add sheet (modal)
 src/app/birthday/[id].tsx     edit sheet (modal) with delete
-src/app/settings/index.tsx    reminders switch, theme, language, data
+src/app/settings/index.tsx    reminders switch and time, theme, language, data, calendar
 src/app/settings/backup.tsx   share backup, restore by pasting
 ```
 
@@ -134,6 +140,7 @@ removed):
 | Component | Breaks if removed |
 |---|---|
 | `<NotificationSync />` | All scheduled reminders |
+| `<WidgetSync />` | The widget redrawing when the list changes |
 | `<UndoSnackbar />` | Undo: deletions become final |
 | `<HeldNotice />` | The "saved" confirmation after adding or editing |
 | `<AppErrorBoundary>` | Render errors become a blank white screen |
@@ -144,8 +151,9 @@ removed):
 - **Domain type** lives in `src/data/mock.ts` (`SimpleBirthday`).
 - **Every date** the user sees is formatted by `src/utils/dates.ts`. Formatting
   by hand in a component causes screens to disagree about "today".
-- **Importance is stored as reminder presets**, not as a field. Go through
-  `@/utils/importance` (`nudgesForImportance`, `importanceFromNudges`); never
+- **Importance and the first reminder are stored as reminder presets**, not as
+  fields. Go through `@/utils/importance` (`importanceFor`,
+  `nudgesForImportance`, `importanceFromNudges`, `earlyLeadFromNudges`); never
   write the `nudges` array by hand. See CONTRACT.md for the mapping.
 - **A promised reminder time** comes from `nextReminderAt` in
   `@/utils/notifications`, the scheduler's own arithmetic.
@@ -164,7 +172,7 @@ removed):
   floatShadow }`. `c` is the active semantic `Palette` (see `src/theme/tokens.ts`;
   light + dark both first-class, swapped at runtime). Never hardcode hex in a
   component; use palette tokens. `accent` (calendar red) is reserved for the day
-  itself; primary actions use `inverse`.
+  itself, and `accentFill` for the head of an important birthday's page; primary actions use `inverse`.
 - **Type:** use `<Txt variant="…">` with the variants in `src/theme/type.ts`.
   Numerals (`numeralHero`, `numeral`, `numeralSmall`, `leafMonth`) use Barlow
   Condensed; everything else uses the system font. No uppercase labels.

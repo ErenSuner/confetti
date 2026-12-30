@@ -1,4 +1,6 @@
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
 import { useClose } from '@/utils/useClose';
 
+import { SUPPORTED_LANGUAGES, resolveAppLanguage, type AppLanguage } from '@/lib/i18n';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme, type ThemePref } from '@/theme/ThemeContext';
 import { Txt } from '@/components/Txt';
@@ -14,9 +17,23 @@ import { ListRow, ListSection } from '@/components/List';
 import { BackButton, ScreenHeader } from '@/components/ScreenHeader';
 import { Segmented } from '@/components/Segmented';
 import { useBirthdays } from '@/context/BirthdaysContext';
-import { REMINDER_HOUR, syncBirthdayNotifications } from '@/utils/notifications';
+import { showHeld } from '@/components/HeldNotice';
+import {
+  CalendarPermissionError,
+  exportToCalendar,
+  hasExportedCalendar,
+  removeFromCalendar,
+} from '@/utils/calendarExport';
+import { ContactsPermissionError } from '@/utils/contactsImport';
+import { describeWriteError } from '@/utils/loadError';
+import {
+  NotificationPermissionError,
+  sendTestNotification,
+  syncBirthdayNotifications,
+} from '@/utils/notifications';
 import { useNotificationPermission } from '@/utils/notificationPermission';
 import { useRemindersEnabled } from '@/utils/reminderPreference';
+import { maybeRequestStoreReview } from '@/utils/storeReview';
 
 // A labelled control that needs the row's full width: the label above, the
 // control beneath.
@@ -36,8 +53,11 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const { c, mode, pref, setPref } = useTheme();
   const permission = useNotificationPermission();
-  const { birthdays } = useBirthdays();
+  const { birthdays, importFromContacts } = useBirthdays();
   const [remindersOn, setRemindersOn] = useRemindersEnabled();
+  const [langOpen, setLangOpen] = useState(false);
+  const [testBusy, setTestBusy] = useState(false);
+  const [contactsBusy, setContactsBusy] = useState(false);
 
   const toggleReminders = async (value: boolean) => {
     await setRemindersOn(value);
@@ -45,13 +65,99 @@ export default function Settings() {
     syncBirthdayNotifications(birthdays, value);
   };
 
-  const language = i18n.language.startsWith('tr') ? 'tr' : 'en';
-  const setLanguage = async (next: 'tr' | 'en') => {
+  const runTestNotification = async () => {
+    if (testBusy) return;
+    setTestBusy(true);
+    try {
+      await sendTestNotification();
+      showHeld(t('test_notification_sent_title'));
+    } catch (e) {
+      if (e instanceof NotificationPermissionError) {
+        showHeld(t('permission_off_title'), t('permission_off_body'));
+      } else {
+        console.warn('Could not send test notification:', e);
+        showHeld(t('test_notification_failed_title'));
+      }
+    } finally {
+      setTestBusy(false);
+      permission.refresh();
+    }
+  };
+
+  const runContactsImport = async () => {
+    if (contactsBusy) return;
+    setContactsBusy(true);
+    try {
+      const { found, added, skipped } = await importFromContacts();
+      if (found === 0) {
+        showHeld(t('contacts_none_title'), t('contacts_none_detail'));
+      } else if (added === 0) {
+        showHeld(t('restore_nothing'));
+      } else {
+        const detail = skipped > 0 ? t('restore_skipped', { count: skipped }) : undefined;
+        showHeld(t('restore_added', { count: added }), detail);
+        maybeRequestStoreReview(birthdays.length + added);
+      }
+    } catch (e) {
+      if (e instanceof ContactsPermissionError) {
+        showHeld(t('contacts_failed_title'), t('contacts_permission_denied'));
+      } else {
+        console.warn('Contacts import failed:', e);
+        showHeld(t('contacts_failed_title'), describeWriteError(e, 'import'));
+      }
+    } finally {
+      setContactsBusy(false);
+    }
+  };
+
+  // The phone calendar copy. Not offered on the web, which has no calendar.
+  const calendarAvailable = Platform.OS !== 'web';
+  const [exported, setExported] = useState(false);
+  const [calendarBusy, setCalendarBusy] = useState(false);
+  const refreshExported = useCallback(() => {
+    hasExportedCalendar().then(setExported);
+  }, []);
+  useEffect(refreshExported, [refreshExported]);
+
+  const runCalendar = async (action: 'export' | 'remove') => {
+    if (calendarBusy) return;
+    if (action === 'export' && birthdays.length === 0) {
+      showHeld(t('calendar_empty'));
+      return;
+    }
+    setCalendarBusy(true);
+    try {
+      if (action === 'export') {
+        const count = await exportToCalendar(birthdays);
+        showHeld(t('calendar_exported_title'), t('calendar_exported_detail', { count }));
+      } else {
+        await removeFromCalendar();
+        showHeld(t('calendar_removed_title'));
+      }
+    } catch (e) {
+      console.warn('Calendar action failed:', e);
+      showHeld(
+        t('calendar_failed_title'),
+        e instanceof CalendarPermissionError ? t('calendar_permission_denied') : t('calendar_failed_detail'),
+      );
+    } finally {
+      setCalendarBusy(false);
+      refreshExported();
+    }
+  };
+
+  const language = resolveAppLanguage(i18n.language);
+  const currentLanguageLabel =
+    SUPPORTED_LANGUAGES.find((item) => item.code === language)?.label ?? 'English';
+
+  const setLanguage = async (next: AppLanguage) => {
+    setLangOpen(false);
+    if (next === language) return;
     await i18n.changeLanguage(next);
     await AsyncStorage.setItem('app_language', next);
   };
 
-  const time = `${String(REMINDER_HOUR).padStart(2, '0')}:00`;
+  const remindersFooter = remindersOn ? t('reminders_footer') : undefined;
 
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
@@ -79,7 +185,7 @@ export default function Settings() {
             </Pressable>
           )}
 
-          <ListSection title={t('reminders')} footer={t('reminders_footer', { time })}>
+          <ListSection title={t('reminders')} footer={remindersFooter}>
             <ListRow
               label={t('reminders_toggle')}
               right={
@@ -95,6 +201,20 @@ export default function Settings() {
                 />
               }
             />
+            {Platform.OS === 'android' && remindersOn ? (
+              <ListRow
+                label={t('battery_settings')}
+                detail={t('battery_settings_detail')}
+                onPress={() => Linking.openSettings().catch(() => {})}
+              />
+            ) : null}
+            {__DEV__ && Platform.OS !== 'web' ? (
+              <ListRow
+                label={t('test_notification')}
+                onPress={runTestNotification}
+                chevron={false}
+              />
+            ) : null}
           </ListSection>
 
           <ListSection title={t('section_appearance')}>
@@ -110,21 +230,65 @@ export default function Settings() {
                 ]}
               />
             </StackedRow>
-            <StackedRow label={t('language')}>
-              <Segmented<'tr' | 'en'>
-                accessibilityLabel={t('language')}
-                value={language}
-                onChange={setLanguage}
-                options={[
-                  { value: 'tr', label: 'Türkçe' },
-                  { value: 'en', label: 'English' },
-                ]}
-              />
-            </StackedRow>
+            <ListRow
+              label={t('language')}
+              value={currentLanguageLabel}
+              onPress={() => setLangOpen((open) => !open)}
+              chevron={false}
+              accessibilityLabel={`${t('language')}, ${currentLanguageLabel}`}
+            />
+            {langOpen ? (
+              <Animated.View entering={FadeIn.duration(180)} style={styles.languageList}>
+                {SUPPORTED_LANGUAGES.map((item, idx) => {
+                  const selected = item.code === language;
+                  return (
+                    <Pressable
+                      key={item.code}
+                      onPress={() => setLanguage(item.code)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      style={({ pressed }) => [
+                        styles.languageOption,
+                        idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
+                        pressed && { backgroundColor: c.surfaceAlt },
+                      ]}
+                    >
+                      <Txt variant={selected ? 'bodyStrong' : 'body'}>{item.label}</Txt>
+                      {selected ? <Icon name="checkmark" size={18} color={c.text} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </Animated.View>
+            ) : null}
           </ListSection>
 
           <ListSection title={t('section_data')} footer={t('data_footer', { count: birthdays.length })}>
+            {Platform.OS !== 'web' ? (
+              <ListRow
+                label={t('contacts_import')}
+                value={contactsBusy ? t('contacts_working') : undefined}
+                onPress={runContactsImport}
+              />
+            ) : null}
             <ListRow label={t('backup')} onPress={() => router.push('/settings/backup')} />
+          </ListSection>
+
+          {calendarAvailable ? (
+            <ListSection title={t('section_calendar')} footer={t('calendar_footer')}>
+              <ListRow
+                label={exported ? t('calendar_update') : t('calendar_export')}
+                value={calendarBusy ? t('calendar_working') : undefined}
+                onPress={() => runCalendar('export')}
+                detail={birthdays.length === 0 ? t('calendar_empty') : undefined}
+              />
+              {exported ? (
+                <ListRow label={t('calendar_remove')} destructive onPress={() => runCalendar('remove')} />
+              ) : null}
+            </ListSection>
+          ) : null}
+
+          <ListSection>
+            <ListRow label={t('privacy_policy')} onPress={() => router.push('/settings/privacy')} />
           </ListSection>
 
           <Txt variant="footnote" color={c.faint} style={styles.version}>
@@ -141,6 +305,15 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: spacing.page, paddingTop: spacing.sm },
   page: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing.xxl },
   stacked: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.md },
+  languageList: { paddingLeft: spacing.lg },
+  languageOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 46,
+    paddingRight: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
   alarm: {
     flexDirection: 'row',
     alignItems: 'center',

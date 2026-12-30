@@ -1,0 +1,20 @@
+diff --git a/node_modules/expo-calendar/android/src/main/java/expo/modules/calendar/CalendarModule.kt b/node_modules/expo-calendar/android/src/main/java/expo/modules/calendar/CalendarModule.kt
+index 5579727..dc902a9 100644
+--- a/node_modules/expo-calendar/android/src/main/java/expo/modules/calendar/CalendarModule.kt
++++ b/node_modules/expo-calendar/android/src/main/java/expo/modules/calendar/CalendarModule.kt
+@@ -487,10 +487,14 @@ class CalendarModule : Module() {
+           val eventStartDate = calendarEventBuilder.getAsLong(CalendarContract.Events.DTSTART)
+           val eventEndDate = calendarEventBuilder.getAsLong(CalendarContract.Events.DTEND)
+           val duration = (eventEndDate - eventStartDate) / 1000
++          // RFC 5545 durations: whole days as "P<n>D". Calendar providers
++          // (Samsung's among them) reject "PT86400S" on an all-day event and
++          // the insert throws, crashing the app.
++          val durationValue = if (duration > 0 && duration % 86400 == 0L) "P${duration / 86400}D" else "PT${duration}S"
+           calendarEventBuilder
+             .putNull(CalendarContract.Events.LAST_DATE)
+             .putNull(CalendarContract.Events.DTEND)
+-            .put(CalendarContract.Events.DURATION, "PT${duration}S")
++            .put(CalendarContract.Events.DURATION, durationValue)
+         }
+         val rule = createRecurrenceRule(opts)
+         calendarEventBuilder.put(CalendarContract.Events.RRULE, rule)

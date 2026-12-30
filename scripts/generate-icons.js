@@ -2,7 +2,8 @@
 //
 // The app shipped with create-expo-app's blue Expo logo in every slot. This
 // replaces all of them with one mark, a birthday candle flame in calendar red
-// on a white leaf, rendered at each size the platforms ask for.
+// with an off-white stick on the app's ink, rendered at each size the platforms
+// ask for.
 //
 // It is plain Node with no dependencies: the shape is an implicit function, and
 // the PNG is encoded by hand on top of zlib. That is deliberate. An icon set
@@ -20,12 +21,16 @@ const path = require('path');
 const zlib = require('zlib');
 
 // Straight from src/theme/tokens.ts. Keep them in step.
-const LEAF = [0xff, 0xff, 0xff]; // surface: the white calendar leaf
 const RED = [0xd7, 0x31, 0x2e]; // accent (light): calendar red
+const RED_BRIGHT = [0xff, 0x5b, 0x52]; // accent (dark): the red on a dark ground
 const INK = [0x1d, 0x1d, 0x20]; // inverse (light)
 const INK_DARK = [0xf2, 0xf2, 0xf3]; // inverse (dark)
 const BLACK = [0x00, 0x00, 0x00];
 const WHITE = [0xff, 0xff, 0xff];
+const TEXT_INK = [0x14, 0x14, 0x16];
+const MUTED = [0x66, 0x66, 0x6e];
+const FAINT = [0xb8, 0xb8, 0xc0];
+const LINE = [0xe3, 0xe3, 0xe6];
 
 // How wide the flame is relative to its height. Taller than wide, or it reads
 // as a raindrop.
@@ -34,10 +39,15 @@ const WIDTH_RATIO = 0.28;
 // The mark is a candle: the flame on top, a gap, then the stick. A red flame on
 // its own reads as a drop of blood; the stick is what makes it a candle. These
 // are fractions of the whole mark's height.
-const FLAME_SHARE = 0.5;
-const GAP_SHARE = 0.04;
-const STICK_WIDTH_SHARE = 0.2;
-const STICK_CORNER_SHARE = 0.035;
+//
+// The stick is taller than the flame and narrow, and a wick joins the two. A
+// short stick under a round flame with a gap between reads as a lower-case i —
+// an information sign, not a candle.
+const FLAME_SHARE = 0.4;
+const GAP_SHARE = 0.045;
+const STICK_WIDTH_SHARE = 0.16;
+const STICK_CORNER_SHARE = 0.03;
+const WICK_WIDTH_SHARE = 0.022;
 
 function markWidth(height) {
   const flameWidth = 2 * height * FLAME_SHARE * WIDTH_RATIO;
@@ -97,15 +107,21 @@ function stick({ centreX, top, bottom, width, corner }) {
 // The whole mark, `height` tall with its top at `topY`.
 function candle({ centreX, topY, height }) {
   const flameHeight = height * FLAME_SHARE;
+  const stickTop = topY + flameHeight + height * GAP_SHARE;
+  const body = stick({
+    centreX,
+    top: stickTop,
+    bottom: topY + height,
+    width: height * STICK_WIDTH_SHARE,
+    corner: height * STICK_CORNER_SHARE,
+  });
+  // The wick runs from inside the flame's base down into the stick, drawn in
+  // the stick's colour, so the flame sits on the candle rather than over it.
+  const wickHalf = (height * WICK_WIDTH_SHARE) / 2;
+  const wickTop = topY + flameHeight * 0.82;
   return {
     flame: flame({ tipX: centreX, tipY: topY, height: flameHeight }),
-    stick: stick({
-      centreX,
-      top: topY + flameHeight + height * GAP_SHARE,
-      bottom: topY + height,
-      width: height * STICK_WIDTH_SHARE,
-      corner: height * STICK_CORNER_SHARE,
-    }),
+    stick: (x, y) => body(x, y) || (Math.abs(x - centreX) <= wickHalf && y >= wickTop && y <= stickTop + 1),
   };
 }
 
@@ -133,8 +149,10 @@ function draw({ width, height, topY, markHeight, ground, flameColour, stickColou
         for (let sx = 0; sx < SS; sx++) {
           const fx = x + (sx + 0.5) / SS;
           const fy = y + (sy + 0.5) / SS;
-          if (shape.flame(fx, fy)) flameHits++;
-          else if (shape.stick(fx, fy)) stickHits++;
+          // The stick (and its wick) is drawn over the flame, so the wick shows
+          // where it rises into the flame's base.
+          if (shape.stick(fx, fy)) stickHits++;
+          else if (shape.flame(fx, fy)) flameHits++;
         }
       }
 
@@ -222,19 +240,31 @@ function encodePNG({ width, height, px }) {
 
 const OUT = path.join(__dirname, '..', 'assets', 'images');
 
-// `scale` is the flame's height as a fraction of the canvas.
+// `scale` is the candle's height as a fraction of the canvas, and `lift` how far
+// above centre it sits, as a fraction of the canvas. The candle is lifted
+// because its weight is at the bottom: centred exactly, the stick looks as if
+// it is resting on the edge of the icon.
+//
+// The icon's ground is the app's ink, not white: the red flame is the brightest
+// thing on it, which is the point of the mark.
 //
 // The adaptive icon is the odd one out: Android crops a 108dp canvas down to
 // roughly its middle two thirds, so its mark has to be small enough to survive
 // whatever shape the launcher decides to use. The notification icon is the
 // other extreme — a 24dp status bar slot where anything but a nearly
 // full-bleed mark disappears.
+//
+// The adaptive icon's background colour is INK too; it is set in app.json, as
+// android.adaptiveIcon.backgroundColor.
 const SIZES = [
-  { file: 'icon.png', size: 1024, scale: 0.68, ground: LEAF },
-  { file: 'favicon.png', size: 48, scale: 0.78, ground: LEAF },
-  { file: 'android-icon-foreground.png', size: 512, scale: 0.58 },
-  { file: 'android-icon-monochrome.png', size: 432, scale: 0.58, tint: BLACK },
-  { file: 'notification-icon.png', size: 96, scale: 0.84, tint: WHITE },
+  { file: 'icon.png', size: 1024, scale: 0.6, lift: 0.03, ground: INK },
+  { file: 'favicon.png', size: 48, scale: 0.8, lift: 0.02, ground: INK },
+  { file: 'android-icon-foreground.png', size: 512, scale: 0.44, lift: 0.025 },
+  { file: 'android-icon-monochrome.png', size: 432, scale: 0.44, lift: 0.025, tint: BLACK },
+  { file: 'notification-icon.png', size: 96, scale: 0.86, lift: 0, tint: WHITE },
+  // The 512px icon the Play Store listing asks for. The store rounds the
+  // corners itself, so it is drawn full-bleed.
+  { file: '../store/play-icon-512.png', size: 512, scale: 0.6, lift: 0.03, ground: INK },
 ];
 
 function report(file, image) {
@@ -268,16 +298,17 @@ function report(file, image) {
 }
 
 function main() {
-  for (const { file, size, scale, ground, tint } of SIZES) {
+  fs.mkdirSync(path.join(OUT, '..', 'store'), { recursive: true });
+  for (const { file, size, scale, lift, ground, tint } of SIZES) {
     const markHeight = size * scale;
     const image = draw({
       width: size,
       height: size,
-      topY: (size - markHeight) / 2,
+      topY: (size - markHeight) / 2 - size * lift,
       markHeight,
       ground,
-      flameColour: RED,
-      stickColour: INK,
+      flameColour: RED_BRIGHT,
+      stickColour: INK_DARK,
       tint,
     });
     fs.writeFileSync(path.join(OUT, file), encodePNG(image));
@@ -307,6 +338,100 @@ function main() {
     fs.writeFileSync(path.join(OUT, file), encodePNG(splash));
     report(file, splash);
   }
+
+  const preview = drawWidgetPreview({ width: 440, height: 260 });
+  fs.writeFileSync(path.join(OUT, 'widget-preview.png'), encodePNG(preview));
+  report('widget-preview.png', preview);
 }
 
-main();
+// A crisp vector preview of the NextBirthday desk-calendar widget for the
+// Android widget picker: white rounded leaf, red month header, tall condensed
+// "17" numeral, name/countdown bars, and two upcoming rows beside a hairline.
+function drawWidgetPreview({ width, height }) {
+  const px = Buffer.alloc(width * height * 4);
+  const card = stick({ centreX: width / 2, top: 4, bottom: height - 4, width: width - 8, corner: 42 });
+  const borderOuter = stick({ centreX: width / 2, top: 3, bottom: height - 3, width: width - 6, corner: 43 });
+
+  const pill = (left, top, w, h, r = h / 2) =>
+    stick({ centreX: left + w / 2, top, bottom: top + h, width: w, corner: Math.min(r, w / 2, h / 2) });
+
+  // Left leaf: red month pill, faint weekday pill, condensed "17", name & countdown
+  const monthPill = pill(34, 32, 68, 14, 5);
+  const weekdayPill = pill(150, 35, 42, 9, 4.5);
+
+  // Digit "1": vertical stem + angled top serif
+  const d1Stem = pill(46, 72, 16, 96, 3);
+  const d1Top = pill(36, 78, 22, 13, 3);
+  // Digit "7": top bar + diagonal stroke from top-right to bottom-left
+  const d7Top = pill(76, 72, 54, 15, 3);
+  const d7Diag = (x, y) => {
+    if (y < 76 || y > 168) return false;
+    const t = (y - 76) / (168 - 76);
+    const cx = 121 - t * 28;
+    return Math.abs(x - cx) <= 8.2;
+  };
+  const numeral17 = (x, y) => d1Stem(x, y) || d1Top(x, y) || d7Top(x, y) || d7Diag(x, y);
+
+  const nameBar = pill(34, 194, 114, 13, 5);
+  const subBar = pill(34, 216, 78, 9, 4.5);
+
+  // Centre vertical divider
+  const divider = (x, y) => x >= 222 && x <= 224 && y >= 32 && y <= height - 32;
+
+  // Right column: two upcoming birthday rows (date numeral block + text bars)
+  const r1Day = pill(246, 46, 24, 26, 5);
+  const r1Mon = pill(246, 78, 22, 7, 3.5);
+  const r1Name = pill(286, 50, 108, 12, 5);
+  const r1Sub = pill(286, 70, 72, 8, 4);
+
+  const r2Day = pill(246, 124, 24, 26, 5);
+  const r2Mon = pill(246, 156, 22, 7, 3.5);
+  const r2Name = pill(286, 128, 94, 12, 5);
+  const r2Sub = pill(286, 148, 64, 8, 4);
+
+  const r3Day = pill(246, 194, 24, 24, 5);
+  const r3Name = pill(286, 197, 86, 11, 5);
+  const r3Sub = pill(286, 215, 56, 8, 4);
+
+  function sampleColour(x, y) {
+    if (!borderOuter(x, y)) return null;
+    if (!card(x, y)) return LINE;
+    if (monthPill(x, y)) return RED;
+    if (numeral17(x, y) || nameBar(x, y) || r1Name(x, y) || r2Name(x, y) || r3Name(x, y)) return TEXT_INK;
+    if (r1Day(x, y)) return RED;
+    if (r2Day(x, y) || r3Day(x, y) || subBar(x, y)) return MUTED;
+    if (weekdayPill(x, y) || r1Mon(x, y) || r1Sub(x, y) || r2Mon(x, y) || r2Sub(x, y) || r3Sub(x, y)) return FAINT;
+    if (divider(x, y)) return LINE;
+    return WHITE;
+  }
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let r = 0, g = 0, b = 0, hits = 0;
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const col = sampleColour(x + (sx + 0.5) / SS, y + (sy + 0.5) / SS);
+          if (col) {
+            r += col[0];
+            g += col[1];
+            b += col[2];
+            hits++;
+          }
+        }
+      }
+      const i = (y * width + x) * 4;
+      if (hits > 0) {
+        px[i] = Math.round(r / hits);
+        px[i + 1] = Math.round(g / hits);
+        px[i + 2] = Math.round(b / hits);
+        px[i + 3] = Math.round((hits / (SS * SS)) * 255);
+      }
+    }
+  }
+
+  return { width, height, px };
+}
+
+if (require.main === module) main();
+
+module.exports = { draw, encodePNG, markWidth };

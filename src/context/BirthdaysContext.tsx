@@ -7,6 +7,7 @@ import { describeLoadError } from '@/utils/loadError';
 import { useUndo } from './UndoContext';
 import { loadBirthdays, newId, saveBirthdays, type StoredBirthday } from '@/utils/birthdayStore';
 import { mergeBackup, parseBackup, serializeBackup } from '@/utils/backup';
+import { readContactBirthdays } from '@/utils/contactsImport';
 import {
   earlyLeadFromNudges,
   type EarlyLead,
@@ -15,16 +16,20 @@ import {
   nudgesForImportance,
 } from '@/utils/importance';
 import i18n from '@/lib/i18n';
+import { parseOptionalTimeOfDay, serializeTimeOfDay, type TimeOfDay } from '@/utils/reminderTime';
 
 type BirthdayInput = {
   name: string;
   date: string; // YYYY-MM-DD (year 1000 = skipped)
   importance: Importance;
-  // Only meaningful when importance is high.
+  // How early the first reminder comes.
   earlyLead?: EarlyLead;
+  // When this birthday's reminders come.
+  time?: TimeOfDay;
 };
 
 export type RestoreResult = { added: number; skipped: number };
+export type ContactsImportResult = { found: number; added: number; skipped: number };
 
 type BirthdaysContextValue = {
   birthdays: SimpleBirthday[];
@@ -42,6 +47,8 @@ type BirthdaysContextValue = {
   // Adds what a pasted backup holds. Throws BackupFormatError for text that is
   // not one, and a storage error when the result could not be written.
   importBackup: (text: string) => Promise<RestoreResult>;
+  // Imports birthdays from the phone's contacts list, skipping duplicates.
+  importFromContacts: () => Promise<ContactsImportResult>;
 };
 
 const BirthdaysContext = createContext<BirthdaysContextValue | null>(null);
@@ -57,6 +64,7 @@ function mapRow(row: StoredBirthday): SimpleBirthday {
     originalDate: row.date,
     importance: importanceFromNudges(row.nudges),
     earlyLead: earlyLeadFromNudges(row.nudges),
+    reminderTime: parseOptionalTimeOfDay(row.time),
     date: formattedDate,
     daysAway,
     turningAge,
@@ -165,6 +173,7 @@ export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
             name: data.name,
             date: data.date,
             nudges: nudgesForImportance(data.importance, data.earlyLead),
+            ...(data.time && { time: serializeTimeOfDay(data.time) }),
           },
         ],
         result: undefined,
@@ -183,6 +192,7 @@ export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
                 ...row,
                 ...(data.name !== undefined && { name: data.name }),
                 ...(data.date !== undefined && { date: data.date }),
+                ...(data.time !== undefined && { time: serializeTimeOfDay(data.time) }),
                 // Importance and the early lead are written together: either
                 // one alone keeps what the row already says about the other.
                 ...((data.importance !== undefined || data.earlyLead !== undefined) && {
@@ -216,6 +226,18 @@ export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
     },
     [mutate],
   );
+
+  const importFromContacts = useCallback(async (): Promise<ContactsImportResult> => {
+    const entries = await readContactBirthdays();
+    if (entries.length === 0) return { found: 0, added: 0, skipped: 0 };
+    return mutate((current) => {
+      const merged = mergeBackup(current, entries);
+      return {
+        rows: merged.rows,
+        result: { found: entries.length, added: merged.added, skipped: merged.skipped },
+      };
+    });
+  }, [mutate]);
 
   const exportBackup = useCallback(() => serializeBackup(rowsRef.current ?? []), []);
 
@@ -267,6 +289,7 @@ export function BirthdaysProvider({ children }: { children: React.ReactNode }) {
         getBirthday,
         exportBackup,
         importBackup,
+        importFromContacts,
       }}
     >
       {children}

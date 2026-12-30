@@ -4,8 +4,10 @@
 
 import {
   DEFAULT_IMPORTANCE,
+  EARLY_LEAD_ORDER,
   IMPORTANCE_ORDER,
   earlyLeadFromNudges,
+  importanceFor,
   importanceFromNudges,
   leadDaysFor,
   nudgesForImportance,
@@ -115,5 +117,29 @@ describe('the type', () => {
   it('lists exactly the three levels', () => {
     const expected: Importance[] = ['low', 'medium', 'high'];
     expect(IMPORTANCE_ORDER).toEqual(expected);
+  });
+});
+
+describe('importance and the first reminder as separate choices', () => {
+  it('keeps both, in every combination', () => {
+    for (const important of [true, false]) {
+      for (const early of EARLY_LEAD_ORDER) {
+        const level = importanceFor(important, early);
+        const nudges = nudgesForImportance(level, early);
+        expect([importanceFromNudges(nudges), earlyLeadFromNudges(nudges)]).toEqual([level, early]);
+      }
+    }
+  });
+
+  it('reminds an ordinary birthday only at the chosen lead and on the day', () => {
+    expect(remindersFor('medium', '3_weeks').map((r) => r.leadDays)).toEqual([21, 0]);
+    expect(remindersFor('medium', '1_day').map((r) => r.leadDays)).toEqual([1, 0]);
+  });
+
+  it('adds only the reminders closer than the chosen lead to an important one', () => {
+    expect(remindersFor('high', '1_week').map((r) => r.leadDays)).toEqual([7, 3, 0, 0]);
+    expect(remindersFor('high', '3_days').map((r) => r.leadDays)).toEqual([3, 0, 0]);
+    expect(remindersFor('high', '1_day').map((r) => r.leadDays)).toEqual([1, 0, 0]);
+    expect(remindersFor('high', 'day_of').map((r) => r.leadDays)).toEqual([0, 0]);
   });
 });

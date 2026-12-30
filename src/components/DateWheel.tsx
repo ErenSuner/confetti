@@ -7,10 +7,13 @@ import { type as typeScale } from '@/theme/type';
 import { Txt } from './Txt';
 import { SKIPPED_YEAR, daysInMonth, monthName } from '@/utils/dates';
 
-const ITEM = 40;
+export const WHEEL_ITEM = 40;
+const ITEM = WHEEL_ITEM;
 const VISIBLE = 5;
-const HEIGHT = ITEM * VISIBLE;
-const EDGE = ITEM * Math.floor(VISIBLE / 2);
+export const WHEEL_HEIGHT = ITEM * VISIBLE;
+const HEIGHT = WHEEL_HEIGHT;
+export const WHEEL_EDGE = ITEM * Math.floor(VISIBLE / 2);
+const EDGE = WHEEL_EDGE;
 // How far back the year column goes.
 const YEARS_BACK = 110;
 // How long a column has to sit still before it counts as settled. Long enough
@@ -23,7 +26,7 @@ export type DateValue = {
   year: number | null; // null when the year is not known
 };
 
-type Option = { value: number; label: string };
+export type WheelOption = { value: number; label: string };
 
 // Day, month and year as three wheels side by side.
 //
@@ -38,12 +41,12 @@ export function DateWheel({ value, onChange }: { value: DateValue; onChange: (ne
   const maxDay = daysInMonth(value.month, value.year);
   const thisYear = new Date().getFullYear();
 
-  const days: Option[] = Array.from({ length: maxDay }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
-  const months: Option[] = Array.from({ length: 12 }, (_, i) => ({
+  const days: WheelOption[] = Array.from({ length: maxDay }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
+  const months: WheelOption[] = Array.from({ length: 12 }, (_, i) => ({
     value: i + 1,
     label: monthName(new Date(2024, i, 1)),
   }));
-  const years: Option[] = [
+  const years: WheelOption[] = [
     { value: SKIPPED_YEAR, label: t('no_year') },
     ...Array.from({ length: YEARS_BACK + 1 }, (_, i) => ({ value: thisYear - i, label: String(thisYear - i) })),
   ];
@@ -69,21 +72,21 @@ export function DateWheel({ value, onChange }: { value: DateValue; onChange: (ne
       </View>
       <View style={styles.wheels}>
         <View pointerEvents="none" style={[styles.band, { backgroundColor: c.surfaceAlt }]} />
-        <Column
+        <WheelColumn
           style={styles.day}
           options={days}
           value={value.day}
           onChange={(day) => set({ day })}
           label={t('day')}
         />
-        <Column
+        <WheelColumn
           style={styles.month}
           options={months}
           value={value.month}
           onChange={(month) => set({ month })}
           label={t('month')}
         />
-        <Column
+        <WheelColumn
           style={styles.year}
           options={years}
           value={value.year ?? SKIPPED_YEAR}
@@ -95,14 +98,15 @@ export function DateWheel({ value, onChange }: { value: DateValue; onChange: (ne
   );
 }
 
-function Column({
+// One scrolling column of a wheel. Shared with TimeWheel.
+export function WheelColumn({
   options,
   value,
   onChange,
   style,
   label,
 }: {
-  options: Option[];
+  options: WheelOption[];
   value: number;
   onChange: (next: number) => void;
   style: object;

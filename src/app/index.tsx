@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { BirthdayRow, ROW_TEXT_INSET } from '@/components/BirthdayRow';
 import { Button } from '@/components/Button';
 import { FormError } from '@/components/FormError';
+import { showHeld } from '@/components/HeldNotice';
 import { Icon } from '@/components/Icon';
 import { Leaf } from '@/components/Leaf';
 import { ListSection } from '@/components/List';
@@ -17,10 +18,12 @@ import type { SimpleBirthday } from '@/data/mock';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import { daysLongLabel } from '@/utils/countdownLabel';
+import { ContactsPermissionError } from '@/utils/contactsImport';
 import { formatMonthHeading, formatReminderMoment, monthKey, nextOccurrenceDate } from '@/utils/dates';
+import { describeWriteError } from '@/utils/loadError';
 import { nextReminderAt } from '@/utils/notifications';
 import { useNotificationPermission } from '@/utils/notificationPermission';
-import { useRemindersEnabled } from '@/utils/reminderPreference';
+import { useReminderTime, useRemindersEnabled } from '@/utils/reminderPreference';
 import { matchesQuery } from '@/utils/search';
 
 // Below this the whole list fits on one screen, and a search box over it is a
@@ -51,16 +54,26 @@ function NextLeaf({ birthday, onPress }: { birthday: SimpleBirthday; onPress: ()
   const { t } = useTranslation();
   const { c } = useTheme();
   const [remindersOn] = useRemindersEnabled();
+  const [time] = useReminderTime();
   const isToday = birthday.daysAway === 0;
-  const reminder = remindersOn && !isToday ? nextReminderAt(birthday.originalDate, birthday.importance, new Date(), birthday.earlyLead) : null;
+  const important = birthday.importance === 'high';
+  const ownTime = birthday.reminderTime ?? time;
+  const reminder =
+    remindersOn && !isToday
+      ? nextReminderAt(birthday.originalDate, birthday.importance, new Date(), birthday.earlyLead, ownTime)
+      : null;
 
   return (
     <Animated.View entering={FadeInDown.duration(360)}>
       <Leaf
         date={nextOccurrenceDate(birthday.originalDate)}
         highlight={isToday}
+        festive={isToday ? birthday.id : undefined}
+        important={important}
         onPress={onPress}
-        accessibilityLabel={`${birthday.name}, ${daysLongLabel(birthday.daysAway)}`}
+        accessibilityLabel={[birthday.name, daysLongLabel(birthday.daysAway), important && t('important')]
+          .filter(Boolean)
+          .join(', ')}
       >
         <Txt variant="title" numberOfLines={2}>
           {birthday.name}
@@ -72,6 +85,11 @@ function NextLeaf({ birthday, onPress }: { birthday: SimpleBirthday; onPress: ()
           {birthday.turningAge ? (
             <Txt variant="callout" color={c.muted}>
               {t('turns_age', { age: birthday.turningAge })}
+            </Txt>
+          ) : null}
+          {important ? (
+            <Txt variant="callout" color={c.muted}>
+              {t('important')}
             </Txt>
           ) : null}
         </View>
@@ -126,9 +144,36 @@ export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { c, floatShadow } = useTheme();
-  const { birthdays, loading, loadError, refreshBirthdays } = useBirthdays();
+  const { birthdays, loading, loadError, refreshBirthdays, importFromContacts } = useBirthdays();
   const permission = useNotificationPermission();
   const [query, setQuery] = useState('');
+  const [importingContacts, setImportingContacts] = useState(false);
+
+  const importContactsFromEmpty = async () => {
+    if (importingContacts) return;
+    setImportingContacts(true);
+    try {
+      const { found, added, skipped } = await importFromContacts();
+      if (found === 0) {
+        showHeld(t('contacts_none_title'), t('contacts_none_detail'));
+      } else if (added > 0) {
+        showHeld(
+          t('restore_added', { count: added }),
+          skipped > 0 ? t('restore_skipped', { count: skipped }) : undefined,
+        );
+      } else {
+        showHeld(t('restore_nothing'));
+      }
+    } catch (e) {
+      if (e instanceof ContactsPermissionError) {
+        showHeld(t('contacts_failed_title'), t('contacts_permission_denied'));
+      } else {
+        showHeld(t('contacts_failed_title'), describeWriteError(e, 'import'));
+      }
+    } finally {
+      setImportingContacts(false);
+    }
+  };
 
   // Rows that mount after the first paint are new arrivals and fade in; the
   // ones there from the start are simply there.
@@ -238,7 +283,17 @@ export default function Home() {
                 <Txt variant="callout" color={c.muted}>
                   {t('empty_body')}
                 </Txt>
-                <Button label={t('add_birthday')} icon="add" onPress={add} style={styles.emptyButton} />
+                <View style={styles.emptyActions}>
+                  <Button label={t('add_birthday')} icon="add" onPress={add} />
+                  {Platform.OS !== 'web' ? (
+                    <Button
+                      label={t('contacts_import')}
+                      variant="secondary"
+                      busy={importingContacts}
+                      onPress={importContactsFromEmpty}
+                    />
+                  ) : null}
+                </View>
               </Leaf>
             </Animated.View>
           )}
@@ -301,7 +356,7 @@ const styles = StyleSheet.create({
   leafMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, rowGap: 2 },
   leafReminder: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
   noResults: { textAlign: 'center', paddingTop: spacing.xxl },
-  emptyButton: { marginTop: spacing.lg, alignSelf: 'flex-start' },
+  emptyActions: { marginTop: spacing.lg, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   fab: {
     position: 'absolute',
     right: spacing.page,

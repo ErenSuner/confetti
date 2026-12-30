@@ -6,11 +6,13 @@
 // notifications the moment someone signs in.
 
 import * as Notifications from 'expo-notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   MAX_NOTIFICATIONS,
   REMINDER_HOUR,
   __resetNotificationSyncState,
   planBirthdayNotifications,
+  sendTestNotification,
   syncBirthdayNotifications,
 } from '@/utils/notifications';
 import type { SimpleBirthday } from '@/data/mock';
@@ -202,6 +204,73 @@ describe('the budget', () => {
   });
 });
 
+describe('the chosen reminder time', () => {
+  it('moves every usual reminder to it, minutes included', () => {
+    const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'medium')], {
+      hour: 20,
+      minute: 30,
+    });
+    expect(scheduled.map((r) => [r.leadDays, r.hour, r.minute]).sort((a, b) => b[0] - a[0])).toEqual([
+      [3, 20, 30],
+      [0, 20, 30],
+    ]);
+  });
+
+  it('leaves the important 00:00 reminder where it is', () => {
+    const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')], {
+      hour: 18,
+      minute: 0,
+    });
+    expect(scheduled.filter((r) => r.leadDays === 0).map((r) => [r.hour, r.minute]).sort((a, b) => a[0] - b[0])).toEqual([
+      [0, 0],
+      [18, 0],
+    ]);
+  });
+
+  it('books one day-of reminder, not two, when the chosen time is 00:00', () => {
+    const { scheduled } = planBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')], {
+      hour: 0,
+      minute: 0,
+    });
+    const dayOf = scheduled.filter((r) => r.leadDays === 0);
+    expect(dayOf).toHaveLength(1);
+    expect(dayOf[0]).toMatchObject({ id: 'bd_b1_0', hour: 0, minute: 0 });
+    expect(scheduled).toHaveLength(4);
+  });
+
+  it('reads the stored time when the caller does not pass one', async () => {
+    await AsyncStorage.setItem('@settings_reminder_time', '07:15');
+    await syncBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'low')], true);
+    const [{ trigger }] = scheduleMock.mock.calls[0];
+    expect([trigger.hour, trigger.minute]).toEqual([7, 15]);
+    await AsyncStorage.removeItem('@settings_reminder_time');
+  });
+
+  it('uses each birthday’s own reminderTime when set, keeping 09:00 for others', () => {
+    const ada = { ...birthday('b1', 'Ada', '1990-08-03', 'low'), reminderTime: { hour: 14, minute: 45 } };
+    const grace = { ...birthday('b2', 'Grace', '1990-09-10', 'medium'), reminderTime: { hour: 21, minute: 10 } };
+    const sam = birthday('b3', 'Sam', '1990-10-01', 'low');
+
+    const { scheduled } = planBirthdayNotifications([ada, grace, sam]);
+    const byId = Object.fromEntries(scheduled.map((r) => [r.id, [r.hour, r.minute]]));
+
+    expect(byId['bd_b1_0']).toEqual([14, 45]);
+    expect(byId['bd_b2_3']).toEqual([21, 10]);
+    expect(byId['bd_b2_0']).toEqual([21, 10]);
+    expect(byId['bd_b3_0']).toEqual([9, 0]);
+  });
+});
+
+describe('sendTestNotification', () => {
+  it('delivers an immediate test notification when permission is granted', async () => {
+    await sendTestNotification();
+    expect(scheduleMock).toHaveBeenCalledTimes(1);
+    const [{ content }] = scheduleMock.mock.calls[0];
+    expect(content.title).toBeTruthy();
+    expect(content.body).toBeTruthy();
+  });
+});
+
 describe('what actually reaches expo', () => {
   it('gives every trigger an explicit yearly type', async () => {
     await syncBirthdayNotifications([birthday('b1', 'Eleanor', '1990-08-03', 'high')], true);
@@ -216,6 +285,16 @@ describe('what actually reaches expo', () => {
     // One at 00:00 on the day; the rest at the reminder hour.
     const hours = scheduleMock.mock.calls.map(([{ trigger }]) => trigger.hour).sort((a, b) => a - b);
     expect(hours).toEqual([0, REMINDER_HOUR, REMINDER_HOUR, REMINDER_HOUR, REMINDER_HOUR]);
+  });
+
+  it('marks only important birthdays for the picture', async () => {
+    await syncBirthdayNotifications(
+      [birthday('b1', 'Eleanor', '1990-08-03', 'high'), birthday('b2', 'Rowan', '1988-08-02', 'medium')],
+      true,
+    );
+    const data = scheduleMock.mock.calls.map(([request]) => request.content.data);
+    expect(data.filter((d) => d.birthdayId === 'b1').every((d) => d.important === true)).toBe(true);
+    expect(data.filter((d) => d.birthdayId === 'b2')).toEqual([{ birthdayId: 'b2' }, { birthdayId: 'b2' }]);
   });
 
   it('counts months from zero, the way expo does', async () => {

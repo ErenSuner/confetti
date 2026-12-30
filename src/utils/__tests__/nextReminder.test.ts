@@ -69,3 +69,24 @@ it('announces a 29 February birthday on the 28th, as the schedule does', () => {
   jest.setSystemTime(now);
   expect(parts(nextReminderAt('2000-02-29', 'low', now))).toEqual([2026, 2, 28, 9]);
 });
+
+it('arrives at the chosen time, minutes included', () => {
+  const now = at(2026, 7, 15, 12);
+  jest.setSystemTime(now);
+  const next = nextReminderAt('1990-08-03', 'low', now, undefined, { hour: 20, minute: 30 });
+  expect(parts(next)).toEqual([2026, 8, 3, 20]);
+  expect(next?.getMinutes()).toBe(30);
+});
+
+it('at a 00:00 setting, the day-of reminder is the midnight the day begins with', () => {
+  // 00:00 on 3 August is the moment 2 August turns into the birthday.
+  const now = at(2026, 8, 2, 12);
+  jest.setSystemTime(now);
+  expect(parts(nextReminderAt('1990-08-03', 'low', now, undefined, { hour: 0, minute: 0 }))).toEqual([2026, 8, 3, 0]);
+});
+
+it('keeps the important 00:00 reminder even when the chosen time is later', () => {
+  const now = at(2026, 8, 2, 12);
+  jest.setSystemTime(now);
+  expect(parts(nextReminderAt('1990-08-03', 'high', now, undefined, { hour: 18, minute: 0 }))).toEqual([2026, 8, 3, 0]);
+});

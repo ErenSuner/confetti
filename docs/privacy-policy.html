@@ -28,21 +28,21 @@
 </head>
 <body>
   <h1>Kindred: Privacy Policy</h1>
-  <p class="updated">Last updated: 16 December 2026</p>
+  <p class="updated">Last updated: 17 December 2026</p>
 
   <p>Kindred (&ldquo;the app&rdquo;) remembers birthdays for you: you save a name
   and a date, and the app reminds you before the day arrives. This policy
-  explains what the app does with that information. The short version: it never
-  leaves your phone.</p>
+  explains what the app does with that information. The short version: Kindred never
+  sends it anywhere.</p>
 
   <h2>Who is responsible</h2>
   <p>Kindred is made by Eren Suner. For any privacy question, contact
   <a href="mailto:erenn.suner@gmail.com">erenn.suner@gmail.com</a>.</p>
 
   <h2>What the app stores</h2>
-  <p>Only what you enter, and only on your device:</p>
+  <p>Only what you enter or choose to import, and only on your device:</p>
   <ul>
-    <li><strong>Birthdays</strong>: for each one, a name, a date, and how much warning you want before it. The year is optional; without it no age is recorded.</li>
+    <li><strong>Birthdays</strong>: for each one, a name, a date, how much warning you want before it, and the reminder time you choose for it. The year is optional; without it no age is recorded.</li>
     <li><strong>Preferences</strong>: language, theme, and whether reminders are on.</li>
   </ul>
 
@@ -51,15 +51,22 @@
     <li>There is no account and no sign-in.</li>
     <li>Nothing is sent to a server. The app has no backend, and it makes no network requests of its own.</li>
     <li>There are no analytics, no advertising, no tracking and no crash reporting.</li>
-    <li>The app does not read your contacts, photos, location or any other data on your device.</li>
+    <li>The app never accesses your photos, location, microphone or camera, and only reads contacts or writes to your calendar when you explicitly tap the button to do so.</li>
   </ul>
   <p>We cannot see, recover or delete your data, because we never have it.</p>
 
   <h2>Device permissions</h2>
   <ul>
-    <li><strong>Notifications</strong>: to deliver the birthday reminders you set up. Reminders are scheduled locally on your device; no push service is used. Optional. Denying it disables reminders and nothing else.</li>
+    <li><strong>Notifications</strong>: to deliver the birthday reminders you set up. Reminders are scheduled locally on your device (including after a device restart); no push service is used. Optional. Denying it disables reminders and nothing else.</li>
+    <li><strong>Contacts</strong>: asked for only when you choose &ldquo;Import from contacts&rdquo;. The app reads names and birthdays from your device&rsquo;s address book solely to add them to your local list on the phone. Contact details are never sent off the device. Optional. Denying it disables that one feature.</li>
+    <li><strong>Calendar</strong>: asked for only when you choose &ldquo;Add to phone calendar&rdquo; in settings. The app writes your birthdays as yearly all-day events into your phone&rsquo;s calendar and keeps their event IDs locally so it can update or remove only the events it added. It does not read or modify your other calendar events. Optional. Denying it disables that one feature.</li>
   </ul>
-  <p>That is the only permission the app asks for.</p>
+  <p>Those are the only permissions the app asks for.</p>
+
+  <h2>Home screen widget</h2>
+  <p>On Android you can add a Kindred widget to your home screen. It shows the
+  next birthdays from the list on your device and is drawn on your device;
+  nothing is sent anywhere to show it.</p>
 
   <h2>Backups</h2>
   <p>The app can produce a backup of your list as plain text, which you can send
@@ -67,11 +74,19 @@
   example Notes, email or a cloud drive). Where that copy goes, and how it is
   stored, is up to you and the service you send it to. Kindred does not send
   backups anywhere by itself.</p>
+  <p>On Android, the operating system&rsquo;s own backup (&ldquo;Back up to
+  Google&rdquo; / Google One backup) may include Kindred&rsquo;s data, if you
+  have turned it on for your device. That backup is made by Android, not by
+  Kindred, is stored in your own Google account, and on recent Android versions
+  is end-to-end encrypted with your screen lock. It is what lets your list come
+  back when you set up a new phone with the same Google account. You control it
+  in your device&rsquo;s settings.</p>
 
   <h2>Deleting your data</h2>
   <p>Delete a birthday from its edit screen. To remove everything, uninstall the
-  app: this deletes all of its data from the device. Any backups you shared are
-  not affected; delete those where you saved them.</p>
+  app: this deletes all of its data from the device. Any backups you shared or
+  calendar events you exported can be removed before uninstalling or deleted
+  where you saved them.</p>
 
   <h2>Earlier versions</h2>
   <p>Versions before 3.0 stored the list in an online database behind an

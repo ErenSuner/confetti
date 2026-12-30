@@ -2,7 +2,8 @@
 //
 // The look is a page-a-day desk calendar: white leaves on a quiet grey desk,
 // black print, and one red — the red a calendar prints its special days in.
-// Red means "the day" and nothing else, apart from the one destructive action.
+// Red print means "the day" and nothing else, apart from the one destructive
+// action. A solid red block heads the page of an important birthday.
 // Everything else is neutral, so the day stands out when it comes.
 //
 // Both themes are first-class and every colour is semantic; the provider swaps
@@ -29,6 +30,8 @@ export type Palette = {
   accent: string;
   /** A tint of the red, behind red text. */
   accentWash: string;
+  /** Solid red behind `onAccent` print: the head of an important page. */
+  accentFill: string;
   onAccent: string;
 
   /** The heaviest surface: primary buttons, the add button, notices. */
@@ -55,6 +58,7 @@ export const light: Palette = {
 
   accent: '#D7312E',
   accentWash: '#FBEAE9',
+  accentFill: '#D7312E',
   onAccent: '#FFFFFF',
 
   inverse: '#1D1D20',
@@ -80,6 +84,7 @@ export const dark: Palette = {
 
   accent: '#FF5B52',
   accentWash: '#3A1715',
+  accentFill: '#C9302C',
   onAccent: '#FFFFFF',
 
   inverse: '#F2F2F3',

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kindred",
     "slug": "kindred",
-    "version": "3.1.0",
+    "version": "3.3.0",
     "sdkVersion": "54.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -14,21 +14,27 @@
     },
     "android": {
       "package": "com.erensuner.kindred",
-      "versionCode": 4,
+      "versionCode": 6,
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#1D1D20",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+        "android.permission.READ_CONTACTS"
       ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
-      ]
+      ],
+      "allowBackup": true
     },
     "web": {
       "output": "static",
@@ -55,7 +61,43 @@
           "color": "#D7312E"
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Kindred adds your birthdays to a calendar of its own on this phone when you ask it to."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Kindred imports birthdays from your contacts on this phone when you ask it to."
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./assets/fonts/BarlowCondensed_600SemiBold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "NextBirthday",
+              "label": "Kindred",
+              "description": "The next birthday, as a calendar leaf",
+              "previewImage": "./assets/images/widget-preview.png",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "420dp",
+              "maxResizeHeight": "220dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

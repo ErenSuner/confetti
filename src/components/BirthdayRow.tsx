@@ -20,12 +20,19 @@ export function BirthdayRow({ birthday, onPress }: { birthday: SimpleBirthday; o
   const date = nextOccurrenceDate(birthday.originalDate);
   const isToday = birthday.daysAway === 0;
   const isClose = birthday.daysAway <= 1;
+  const important = birthday.importance === 'high';
+  const detail = [
+    birthday.turningAge ? t('turns_age', { age: birthday.turningAge }) : null,
+    important ? t('important') : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${birthday.name}, ${birthday.date}`}
+      accessibilityLabel={[birthday.name, birthday.date, important && t('important')].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.surfaceAlt }]}
     >
       <View style={styles.date}>
@@ -43,9 +50,9 @@ export function BirthdayRow({ birthday, onPress }: { birthday: SimpleBirthday; o
         <Txt variant="headline" numberOfLines={1}>
           {birthday.name}
         </Txt>
-        {birthday.turningAge ? (
+        {detail ? (
           <Txt variant="footnote" color={c.muted} numberOfLines={1}>
-            {t('turns_age', { age: birthday.turningAge })}
+            {detail}
           </Txt>
         ) : null}
       </View>

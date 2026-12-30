@@ -21,10 +21,31 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(),
   cancelAllScheduledNotificationsAsync: jest.fn(),
   getAllScheduledNotificationsAsync: jest.fn(async () => []),
-  getPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
-  requestPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true, canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true, canAskAgain: true })),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  AndroidImportance: { HIGH: 4 },
+  DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+  useLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponseAsync: jest.fn(async () => undefined),
   setNotificationHandler: jest.fn(),
   addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
+
+jest.mock('expo-contacts', () => ({
+  Fields: {
+    Name: 'name',
+    FirstName: 'firstName',
+    LastName: 'lastName',
+    Birthday: 'birthday',
+  },
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
+  getContactsAsync: jest.fn(async () => ({ data: [] })),
+}));
+
+jest.mock('expo-store-review', () => ({
+  hasAction: jest.fn(async () => true),
+  requestReview: jest.fn(async () => undefined),
 }));
 
 // Date, weekday and label formatting is locale-aware now. Pin the device to

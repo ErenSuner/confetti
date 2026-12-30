@@ -3,6 +3,7 @@ import i18n from '@/lib/i18n';
 import { useBirthdays } from '@/context/BirthdaysContext';
 import { syncBirthdayNotifications } from '@/utils/notifications';
 import { useNotificationPermission } from '@/utils/notificationPermission';
+import { useReminderTime } from '@/utils/reminderPreference';
 
 // syncBirthdayNotifications cancels everything before rescheduling, so it needs
 // the whole list in one call. Mounting this once under the provider keeps that
@@ -15,6 +16,10 @@ export function NotificationSync() {
   // when it happens, so without watching the status the sync that would finally
   // book the reminders never runs. The hook re-reads on every foreground.
   const { status } = useNotificationPermission();
+
+  // A new reminder time moves every reminder, so it reschedules like a list
+  // change does.
+  const [time, , timeReady] = useReminderTime();
 
   // Reminder text is written when it is scheduled, so everything already booked
   // is still in the old language after a switch. Rescheduling is the only way
@@ -37,8 +42,11 @@ export function NotificationSync() {
     // from the last good one stay where they are.
     if (loadError) return;
 
-    syncBirthdayNotifications(birthdays);
-  }, [birthdays, loading, loadError, lang, status]);
+    // Before the stored time is read, the time here is only the default.
+    if (!timeReady) return;
+
+    syncBirthdayNotifications(birthdays, undefined, time);
+  }, [birthdays, loading, loadError, lang, status, time, timeReady]);
 
   return null;
 }

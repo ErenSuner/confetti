@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NUDGES_KEY } from '@/utils/notifications';
+import {
+  DEFAULT_REMINDER_TIME,
+  REMINDER_TIME_KEY,
+  parseTimeOfDay,
+  serializeTimeOfDay,
+  type TimeOfDay,
+} from '@/utils/reminderTime';
 
 // The master switch for reminders, readable from any screen.
 //
@@ -44,4 +51,52 @@ export function useRemindersEnabled(): [boolean, (value: boolean) => Promise<voi
 
   const set = useCallback((value: boolean) => setRemindersEnabled(value), []);
   return [enabled, set];
+}
+
+// The time of day reminders arrive, readable from any screen and kept in step
+// the same way as the switch above. The scheduler reads the same key.
+
+let currentTime: TimeOfDay | null = null;
+const timeListeners = new Set<(value: TimeOfDay) => void>();
+
+export async function readReminderTime(): Promise<TimeOfDay> {
+  if (currentTime !== null) return currentTime;
+  try {
+    currentTime = parseTimeOfDay(await AsyncStorage.getItem(REMINDER_TIME_KEY));
+  } catch {
+    currentTime = DEFAULT_REMINDER_TIME;
+  }
+  return currentTime;
+}
+
+// Writes the time. The caller reschedules, as with the switch.
+export async function setReminderTime(value: TimeOfDay): Promise<void> {
+  currentTime = value;
+  timeListeners.forEach((listener) => listener(value));
+  await AsyncStorage.setItem(REMINDER_TIME_KEY, serializeTimeOfDay(value));
+}
+
+// The third value says whether the stored time has been read yet. Until it
+// has, the first value is only the default, and the scheduler must not act on
+// it.
+export function useReminderTime(): [TimeOfDay, (value: TimeOfDay) => Promise<void>, boolean] {
+  const [time, setTime] = useState(currentTime ?? DEFAULT_REMINDER_TIME);
+  const [ready, setReady] = useState(currentTime !== null);
+
+  useEffect(() => {
+    let alive = true;
+    readReminderTime().then((value) => {
+      if (!alive) return;
+      setTime(value);
+      setReady(true);
+    });
+    timeListeners.add(setTime);
+    return () => {
+      alive = false;
+      timeListeners.delete(setTime);
+    };
+  }, []);
+
+  const set = useCallback((value: TimeOfDay) => setReminderTime(value), []);
+  return [time, set, ready];
 }
