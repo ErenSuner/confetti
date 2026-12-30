@@ -30,7 +30,7 @@ index 610d303..5f53858 100644
        bitmap?.let { builder.setLargeIcon(it) }
      } else {
 diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
-index 6f2bb38..c497e08 100644
+index 6f2bb38..e07e6f4 100644
 --- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
 +++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
 @@ -1,9 +1,14 @@
@@ -48,7 +48,7 @@ index 6f2bb38..c497e08 100644
  import androidx.annotation.RequiresApi
  import androidx.core.app.NotificationManagerCompat
  import androidx.core.os.bundleOf
-@@ -32,6 +37,28 @@ class NotificationPermissionsModule : Module() {
+@@ -32,6 +37,43 @@ class NotificationPermissionsModule : Module() {
    override fun definition() = ModuleDefinition {
      Name("ExpoNotificationPermissionsModule")
  
@@ -71,6 +71,21 @@ index 6f2bb38..c497e08 100644
 +        } catch (e: ActivityNotFoundException) {
 +          context.startActivity(details)
 +        }
++      }
++    }
++
++    // The app's own battery page. Its action is not in the SDK, so phones without
++    // it get the app's details instead.
++    Function("openBatterySettings") {
++      val app = Uri.fromParts("package", context.packageName, null)
++      try {
++        context.startActivity(
++          Intent("android.settings.VIEW_ADVANCED_POWER_USAGE_DETAIL", app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++        )
++      } catch (e: Exception) {
++        context.startActivity(
++          Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++        )
 +      }
 +    }
 +

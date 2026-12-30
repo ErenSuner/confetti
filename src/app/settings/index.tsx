@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
@@ -31,7 +31,7 @@ import {
   sendTestNotification,
   syncBirthdayNotifications,
 } from '@/utils/notifications';
-import { useExactAlarm } from '@/utils/exactAlarm';
+import { openBatterySettings, useExactAlarm } from '@/utils/exactAlarm';
 import { useNotificationPermission } from '@/utils/notificationPermission';
 import { useRemindersEnabled } from '@/utils/reminderPreference';
 import { maybeRequestStoreReview } from '@/utils/storeReview';
@@ -159,8 +159,6 @@ export default function Settings() {
     await AsyncStorage.setItem('app_language', next);
   };
 
-  const remindersFooter = remindersOn ? t('reminders_footer') : undefined;
-
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
       <ScreenHeader title={t('settings')} left={<BackButton label={t('back')} onPress={() => close()} />} />
@@ -187,7 +185,7 @@ export default function Settings() {
             </Pressable>
           )}
 
-          <ListSection title={t('reminders')} footer={remindersFooter}>
+          <ListSection title={t('reminders')}>
             <ListRow
               label={t('reminders_toggle')}
               right={
@@ -210,7 +208,7 @@ export default function Settings() {
               <ListRow
                 label={t('battery_settings')}
                 detail={t('battery_settings_detail')}
-                onPress={() => Linking.openSettings().catch(() => {})}
+                onPress={openBatterySettings}
               />
             ) : null}
             {__DEV__ && Platform.OS !== 'web' ? (

@@ -57,7 +57,7 @@ describe('BirthdayWidget', () => {
       const { props } = leaf(list, width, height);
       expect(props.width).toBe(props.height);
       expect(props.width!).toBeGreaterThan(0);
-      expect(props.width!).toBeLessThanOrEqual(Math.min(height - 20, width / 2));
+      expect(props.width!).toBeLessThanOrEqual(Math.min(height - 28, width / 2));
     }
     expect(leaf(list, 170, 170).props.width).toBe('match_parent');
     // Nobody else to list: the leaf keeps the whole widget.
@@ -100,7 +100,7 @@ describe('BirthdayWidget', () => {
       const outer = root.props.borderRadius!.topLeft;
       // More than launchers cut away themselves: 28 on Android, 24 / 0.83 on Samsung.
       expect(outer).toBeGreaterThan(28.8);
-      expect(root.children![0].props.borderRadius!.topLeft).toBe(outer - 10);
+      expect(root.children![0].props.borderRadius!.topLeft).toBe(outer - 14);
     }
   });
 

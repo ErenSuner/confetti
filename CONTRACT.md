@@ -236,7 +236,8 @@ that promises a time passes it to `nextReminderAt`.
                       CalendarPermissionError
 @/utils/upcoming      upcomingBirthdays(rows, count)
 @/utils/notificationPermission   useNotificationPermission()
-@/utils/exactAlarm    useExactAlarm(), canScheduleExactAlarms()
+@/utils/exactAlarm    useExactAlarm(), canScheduleExactAlarms(),
+                      openBatterySettings()
 @/utils/loadError     describeLoadError, describeWriteError, isStorageFull
 @/utils/search        matchesQuery
 @/utils/useClose      useClose(): back if there is history, home if not

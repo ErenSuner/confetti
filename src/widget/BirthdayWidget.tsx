@@ -43,7 +43,7 @@ const PAD = 16;
 // The square card on a wide widget: the gap around it, its corners and its
 // inner margin. Two rounded corners run parallel when they share a centre: the
 // inner radius is the outer one less the gap between them.
-const CARD_GAP = 10;
+const CARD_GAP = 14;
 const CARD_CORNER = CORNER - CARD_GAP;
 const CARD_PAD = 12;
 
@@ -377,7 +377,7 @@ function Page({ list, c, size }: { list: Upcoming[]; c: Palette; size: Size }) {
           height: 'match_parent',
           flexDirection: 'column',
           justifyContent: 'center',
-          marginLeft: 12,
+          marginLeft: CARD_GAP,
           paddingRight: 6,
         }}
       >

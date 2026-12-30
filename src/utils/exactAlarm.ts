@@ -4,11 +4,12 @@ import { requireOptionalNativeModule } from 'expo';
 
 // Android's "Alarms & reminders" access. Without it the system may hold a
 // reminder back for several minutes, and since Android 14 a new install starts
-// without it. The two functions are added to expo-notifications by
+// without it. These functions are added to expo-notifications by
 // patches/expo-notifications+*.patch.
 type ExactAlarmModule = {
   canScheduleExactAlarms?: () => boolean;
   openExactAlarmSettings?: () => void;
+  openBatterySettings?: () => void;
 };
 
 const native =
@@ -24,6 +25,20 @@ export function canScheduleExactAlarms(): boolean {
     console.warn('Could not read exact alarm access', e);
     return true;
   }
+}
+
+// Opens Kindred's own battery page in system settings, where it can be allowed to
+// run in the background, or the app's details on a phone without such a page.
+export function openBatterySettings() {
+  try {
+    if (native?.openBatterySettings) {
+      native.openBatterySettings();
+      return;
+    }
+  } catch (e) {
+    console.warn('Could not open battery settings', e);
+  }
+  Linking.openSettings().catch(() => {});
 }
 
 export function useExactAlarm() {
