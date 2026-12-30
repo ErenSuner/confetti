@@ -41,8 +41,8 @@ One object.
 
 - **Name**: free text. Whatever the user calls this person.
 - **Date**: day and month, required. Year optional; without it there is no age.
-- **Important**: yes or no. An important birthday stands out: the head of its
-  leaf and of its widget is printed solid red, its list row says "Important",
+- **Important**: yes or no. An important birthday stands out: its leaf
+  and its widget are red all over with confetti, its list row says "Important",
   and its notifications carry a picture (Android).
 - **First reminder**: on the day, one or three days, one, two or three weeks, or
   a month before. Open to every birthday, important or not.
@@ -77,15 +77,14 @@ adds more on the way to the day:
 
 | Birthday | Reminders |
 |---|---|
-| Ordinary | The chosen first reminder, at 00:00 as the day begins, and at the reminder time on the day |
+| Ordinary | The chosen first reminder, and at the reminder time on the day |
 | Important | The chosen first reminder, a week and three days before (when closer than the first), at 00:00 as the day begins, and at the reminder time on the day |
 
-Reminders arrive at the reminder time, 09:00 unless changed in settings (any
-time, in five-minute steps). The 00:00 one that opens the day keeps its
-own time. At a reminder time of 00:00, every reminder arrives at the midnight
-that begins its day — for the birthday itself, the midnight between the evening
-before and the day — and settings and the form say so in words; the two day-of
-reminders are then one. They are scheduled on the
+Reminders arrive at the birthday's reminder time, chosen on the form: 00:00, the
+first moment of the birthday; 09:00, which a new birthday starts on; or a custom
+time in five-minute steps. The extra 00:00 one important birthdays get keeps its
+own time. At a reminder time of 00:00 the two day-of reminders are one, and the
+reminders days ahead arrive at 09:00, not in the middle of the night. They are scheduled on the
 device; nothing is pushed from a server. There is a master switch in settings to turn them off
 entirely, and a warning if the operating system has denied permission.
 
@@ -102,8 +101,9 @@ app's own, named Kindred, on the phone: one all-day event per birthday,
 repeating yearly, with no alarms (the app already reminds). Exporting again
 replaces that calendar whole; removing it takes away exactly what was added.
 
-**Home screen widget** (Android): the next birthday as a small calendar leaf,
-and, when the widget is wide enough, the next few beside it. Tapping it opens
+**Home screen widget** (Android): the next birthday as a small calendar leaf.
+When the widget is wide enough, the leaf is a square card with the next few
+beside it. Tapping it opens
 the app. It redraws when the list changes, at midnight, and every half hour, so the
 day turns over with the app closed.
 

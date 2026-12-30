@@ -22,11 +22,11 @@ it('is the early warning when that is still ahead', () => {
   expect(parts(nextReminderAt('1990-08-03', 'medium', now))).toEqual([2026, 7, 31, 9]);
 });
 
-it('is the first minute of the day when the warning has passed or there is none', () => {
+it('is the morning of the day when the warning has passed or there is none', () => {
   const now = at(2026, 8, 1, 12);
   jest.setSystemTime(now);
-  expect(parts(nextReminderAt('1990-08-03', 'medium', now))).toEqual([2026, 8, 3, 0]);
-  expect(parts(nextReminderAt('1990-08-03', 'low', now))).toEqual([2026, 8, 3, 0]);
+  expect(parts(nextReminderAt('1990-08-03', 'medium', now))).toEqual([2026, 8, 3, 9]);
+  expect(parts(nextReminderAt('1990-08-03', 'low', now))).toEqual([2026, 8, 3, 9]);
 });
 
 it('is the first minute of the day for an important birthday once the warnings have passed', () => {
@@ -54,7 +54,7 @@ it('uses the chosen early lead', () => {
 it('moves to next year once the day itself has been announced', () => {
   const now = at(2026, 8, 3, 10);
   jest.setSystemTime(now);
-  expect(parts(nextReminderAt('1990-08-03', 'low', now))).toEqual([2027, 8, 3, 0]);
+  expect(parts(nextReminderAt('1990-08-03', 'low', now))).toEqual([2027, 8, 3, 9]);
   expect(parts(nextReminderAt('1990-08-03', 'high', now))).toEqual([2027, 7, 13, 9]);
 });
 
@@ -67,12 +67,11 @@ it('crosses the new year for an early-January birthday', () => {
 it('announces a 29 February birthday on the 28th, as the schedule does', () => {
   const now = at(2026, 2, 1, 12);
   jest.setSystemTime(now);
-  expect(parts(nextReminderAt('2000-02-29', 'low', now))).toEqual([2026, 2, 28, 0]);
+  expect(parts(nextReminderAt('2000-02-29', 'low', now))).toEqual([2026, 2, 28, 9]);
 });
 
 it('arrives at the chosen time, minutes included', () => {
-  // After the 00:00 one, the chosen time is what is left of the day.
-  const now = at(2026, 8, 3, 12);
+  const now = at(2026, 7, 15, 12);
   jest.setSystemTime(now);
   const next = nextReminderAt('1990-08-03', 'low', now, undefined, { hour: 20, minute: 30 });
   expect(parts(next)).toEqual([2026, 8, 3, 20]);
@@ -86,7 +85,13 @@ it('at a 00:00 setting, the day-of reminder is the midnight the day begins with'
   expect(parts(nextReminderAt('1990-08-03', 'low', now, undefined, { hour: 0, minute: 0 }))).toEqual([2026, 8, 3, 0]);
 });
 
-it('keeps the 00:00 reminder even when the chosen time is later', () => {
+it('at a 00:00 setting, promises the early reminder for the morning', () => {
+  const now = at(2026, 7, 15, 12);
+  jest.setSystemTime(now);
+  expect(parts(nextReminderAt('1990-08-03', 'medium', now, '3_days', { hour: 0, minute: 0 }))).toEqual([2026, 7, 31, 9]);
+});
+
+it('keeps the important 00:00 reminder even when the chosen time is later', () => {
   const now = at(2026, 8, 2, 12);
   jest.setSystemTime(now);
   expect(parts(nextReminderAt('1990-08-03', 'high', now, undefined, { hour: 18, minute: 0 }))).toEqual([2026, 8, 3, 0]);

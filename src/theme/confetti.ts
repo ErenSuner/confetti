@@ -46,7 +46,15 @@ function hash(text: string) {
   return h >>> 0;
 }
 
-export function confettiPieces(seedText: string, count = 22): ConfettiPiece[] {
+/** Part of a page, as fractions of its width and height. */
+export type ConfettiArea = { left: number; right: number; top: number; bottom: number };
+
+// Where confetti lands on an important birthday's red page: beside the figure,
+// between the head and the name. White pieces behind white print would eat the
+// words, so there it keeps clear of all of them.
+export const RED_PAGE_AREA: ConfettiArea = { left: 0.46, right: 0.96, top: 0.23, bottom: 0.62 };
+
+export function confettiPieces(seedText: string, count = 22, area?: ConfettiArea): ConfettiPiece[] {
   const r = random(hash(seedText));
   const pieces: ConfettiPiece[] = [];
   for (let i = 0; i < count; i++) {
@@ -54,8 +62,12 @@ export function confettiPieces(seedText: string, count = 22): ConfettiPiece[] {
     // stays clear: most pieces fall down the right side, the rest along the
     // top edge.
     const band = r() < 0.28;
-    const x = band ? 0.3 + r() * 0.3 : 0.55 + r() * 0.42;
-    const y = band ? 0.03 + r() * 0.15 : 0.03 + r() * 0.92;
+    let x = band ? 0.3 + r() * 0.3 : 0.55 + r() * 0.42;
+    let y = band ? 0.03 + r() * 0.15 : 0.03 + r() * 0.92;
+    if (area) {
+      x = area.left + r() * (area.right - area.left);
+      y = area.top + r() * (area.bottom - area.top);
+    }
     const pick = r();
     const shape: ConfettiShape = pick < 0.55 ? 'strip' : pick < 0.85 ? 'square' : 'dot';
     const inkPick = r();
@@ -66,7 +78,10 @@ export function confettiPieces(seedText: string, count = 22): ConfettiPiece[] {
   return pieces;
 }
 
-export function inkColor(c: Palette, ink: ConfettiPiece['ink']) {
+// On the red page the red pieces turn white and the others a lighter and a
+// deeper red.
+export function inkColor(c: Palette, ink: ConfettiPiece['ink'], onAccent = false) {
+  if (onAccent) return ink === 'accent' ? c.onAccent : ink === 'text' ? c.confettiDeep : c.confettiSoft;
   return ink === 'accent' ? c.accent : ink === 'text' ? c.text : c.faint;
 }
 
@@ -77,12 +92,12 @@ export function pieceBox(p: ConfettiPiece) {
 }
 
 /** The same scatter as an SVG, for places that cannot lay out views (the widget). */
-export function confettiSvg(pieces: ConfettiPiece[], c: Palette, width: number, height: number) {
+export function confettiSvg(pieces: ConfettiPiece[], c: Palette, width: number, height: number, onAccent = false) {
   const body = pieces
     .map((p) => {
       const cx = (p.x * width).toFixed(1);
       const cy = (p.y * height).toFixed(1);
-      const fill = inkColor(c, p.ink);
+      const fill = inkColor(c, p.ink, onAccent);
       if (p.shape === 'dot') return `<circle cx="${cx}" cy="${cy}" r="${(p.size / 2).toFixed(1)}" fill="${fill}"/>`;
       const { w, h } = pieceBox(p);
       return (

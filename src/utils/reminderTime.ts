@@ -4,7 +4,7 @@
 // 09:00. Older versions had a single time for everything in settings: it is
 // still read (REMINDER_TIME_KEY) as the time for birthdays saved before they
 // had one of their own, so nobody's reminders move on update. The one reminder
-// that keeps its own hour is the 00:00 one every birthday gets as the day
+// that keeps its own hour is the 00:00 one important birthdays get as the day
 // begins (see importance.ts).
 //
 // Stored as "HH:MM". Absent or unreadable means the default, 09:00. This file
@@ -17,12 +17,31 @@ export const REMINDER_TIME_KEY = '@settings_reminder_time';
 
 export const DEFAULT_REMINDER_TIME: TimeOfDay = { hour: 9, minute: 0 };
 
+// The first moment of the birthday.
+export const MIDNIGHT: TimeOfDay = { hour: 0, minute: 0 };
+
+// The three ways the form offers to pick a time: two ready-made ones, or any
+// other.
+export type TimeChoice = 'midnight' | 'morning' | 'custom';
+
 // The steps the minute wheel offers. Finer than five minutes is a precision a
 // birthday reminder has no use for.
 export const MINUTE_STEP = 5;
 
 export function isMidnight(time: TimeOfDay): boolean {
-  return time.hour === 0 && time.minute === 0;
+  return sameTime(time, MIDNIGHT);
+}
+
+export function timeChoice(time: TimeOfDay): TimeChoice {
+  if (isMidnight(time)) return 'midnight';
+  return sameTime(time, DEFAULT_REMINDER_TIME) ? 'morning' : 'custom';
+}
+
+// When a reminder that comes days before the birthday arrives. 00:00 is chosen
+// to be there as the birthday begins; it is no reason to ring in the middle of
+// a night days earlier, so those come in the morning.
+export function earlyTimeFor(time: TimeOfDay): TimeOfDay {
+  return isMidnight(time) ? DEFAULT_REMINDER_TIME : time;
 }
 
 export function sameTime(a: TimeOfDay, b: TimeOfDay): boolean {

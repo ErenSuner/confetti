@@ -260,12 +260,9 @@ reminder presets they mean:
 
 | Importance | `nudges` | Fires |
 |---|---|---|
-| `low` | `['day_of']` | on the day |
+| `low` | `['day_of']` | the reminder time on the day |
 | `medium` | `[early, 'day_of']` | the early lead, and on the day |
-| `high` | `[early, '1_week', '3_days', 'day_start', 'day_of']` | the early lead, a week before, three days before, and on the day |
-
-"On the day" is two reminders for every birthday: one at 00:00 as the day begins,
-and one at the reminder time.
+| `high` | `[early, '1_week', '3_days', 'day_start', 'day_of']` | the early lead, a week before, three days before, 00:00 and the reminder time on the day |
 
 For `high`, `1_week` and `3_days` are only written when they are closer to the
 day than the early lead. An early lead of `day_of` writes no early preset.
@@ -275,9 +272,10 @@ Two entries are not lead times. `day_start` marks an important birthday.
 because rows from before the two choices were separate used a week of warning to
 mean important, and are still read that way.
 
-Every reminder fires at the chosen reminder time (09:00 by default) except the
-one that opens the day, which is always 00:00 and is not written in `nudges`. When the chosen time is itself 00:00 the two
-day-of reminders coincide and only `day_of` is booked.
+Every reminder fires at the chosen reminder time (09:00 by default) except
+`day_start`, which is always 00:00. When the chosen time is itself 00:00 the two
+day-of reminders coincide and only `day_of` is booked, and the reminders days
+ahead arrive at 09:00 instead (`earlyTimeFor` in `@/utils/reminderTime`).
 
 `remindersFor(importance, early)` is the one list of times the scheduler and
 `nextReminderAt` both read. `earlyLeadFromNudges` reads the lead back. Backups

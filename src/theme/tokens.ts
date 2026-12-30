@@ -3,7 +3,7 @@
 // The look is a page-a-day desk calendar: white leaves on a quiet grey desk,
 // black print, and one red — the red a calendar prints its special days in.
 // Red print means "the day" and nothing else, apart from the one destructive
-// action. A solid red block heads the page of an important birthday.
+// action. The page of an important birthday is red all over.
 // Everything else is neutral, so the day stands out when it comes.
 //
 // Both themes are first-class and every colour is semantic; the provider swaps
@@ -30,9 +30,14 @@ export type Palette = {
   accent: string;
   /** A tint of the red, behind red text. */
   accentWash: string;
-  /** Solid red behind `onAccent` print: the head of an important page. */
+  /** Solid red behind `onAccent` print: an important birthday's page. */
   accentFill: string;
   onAccent: string;
+  /** Secondary print on `accentFill`. */
+  onAccentMuted: string;
+  /** Paper confetti on `accentFill`, beside `onAccent`: a lighter and a deeper red. */
+  confettiSoft: string;
+  confettiDeep: string;
 
   /** The heaviest surface: primary buttons, the add button, notices. */
   inverse: string;
@@ -58,8 +63,11 @@ export const light: Palette = {
 
   accent: '#D7312E',
   accentWash: '#FBEAE9',
-  accentFill: '#D7312E',
+  accentFill: '#CF2C29',
   onAccent: '#FFFFFF',
+  onAccentMuted: '#FFEBEA',
+  confettiSoft: '#FF9F99',
+  confettiDeep: '#8F1512',
 
   inverse: '#1D1D20',
   onInverse: '#FFFFFF',
@@ -86,6 +94,9 @@ export const dark: Palette = {
   accentWash: '#3A1715',
   accentFill: '#C9302C',
   onAccent: '#FFFFFF',
+  onAccentMuted: '#FFEBEA',
+  confettiSoft: '#FF9F99',
+  confettiDeep: '#7D1210',
 
   inverse: '#F2F2F3',
   onInverse: '#141416',

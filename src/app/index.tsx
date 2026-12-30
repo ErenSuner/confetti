@@ -49,7 +49,7 @@ function groupByMonth(list: SimpleBirthday[]): MonthGroup[] {
 
 // The next birthday, given the room it deserves: a page of the calendar turned
 // to its day. On the day itself the figure turns red and the countdown simply
-// says so.
+// says so. An important birthday's page is red, so its words are printed white.
 function NextLeaf({ birthday, onPress }: { birthday: SimpleBirthday; onPress: () => void }) {
   const { t } = useTranslation();
   const { c } = useTheme();
@@ -57,6 +57,8 @@ function NextLeaf({ birthday, onPress }: { birthday: SimpleBirthday; onPress: ()
   const [time] = useReminderTime();
   const isToday = birthday.daysAway === 0;
   const important = birthday.importance === 'high';
+  const muted = important ? c.onAccentMuted : c.muted;
+  const faint = important ? c.onAccentMuted : c.faint;
   const ownTime = birthday.reminderTime ?? time;
   const reminder =
     remindersOn && !isToday
@@ -68,35 +70,35 @@ function NextLeaf({ birthday, onPress }: { birthday: SimpleBirthday; onPress: ()
       <Leaf
         date={nextOccurrenceDate(birthday.originalDate)}
         highlight={isToday}
-        festive={isToday ? birthday.id : undefined}
+        festive={isToday || important ? birthday.id : undefined}
         important={important}
         onPress={onPress}
         accessibilityLabel={[birthday.name, daysLongLabel(birthday.daysAway), important && t('important')]
           .filter(Boolean)
           .join(', ')}
       >
-        <Txt variant="title" numberOfLines={2}>
+        <Txt variant="title" color={important ? c.onAccent : c.text} numberOfLines={2}>
           {birthday.name}
         </Txt>
         <View style={styles.leafMeta}>
-          <Txt variant="calloutStrong" color={isToday ? c.accent : c.text}>
+          <Txt variant="calloutStrong" color={important ? c.onAccent : isToday ? c.accent : c.text}>
             {isToday ? t('birthday_today') : daysLongLabel(birthday.daysAway)}
           </Txt>
           {birthday.turningAge ? (
-            <Txt variant="callout" color={c.muted}>
+            <Txt variant="callout" color={muted}>
               {t('turns_age', { age: birthday.turningAge })}
             </Txt>
           ) : null}
           {important ? (
-            <Txt variant="callout" color={c.muted}>
+            <Txt variant="callout" color={muted}>
               {t('important')}
             </Txt>
           ) : null}
         </View>
         {reminder ? (
           <View style={styles.leafReminder}>
-            <Icon name="notifications-outline" size={14} color={c.faint} />
-            <Txt variant="footnote" color={c.faint}>
+            <Icon name="notifications-outline" size={14} color={faint} />
+            <Txt variant="footnote" color={faint}>
               {t('next_reminder', { when: formatReminderMoment(reminder) })}
             </Txt>
           </View>

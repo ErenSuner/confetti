@@ -27,7 +27,7 @@ describe('BirthdayWidget', () => {
     );
   });
 
-  it('prints the head of an important leaf solid red, at every size and on the day itself', () => {
+  it('prints an important leaf solid red, at every size and on the day itself', () => {
     const red = light.accentFill.slice(1).toUpperCase();
     for (const daysAway of [0, 5]) {
       const item = { id: '1', name: 'Ada', date: new Date(2026, 7, 3), daysAway, turningAge: 36 };
@@ -43,6 +43,35 @@ describe('BirthdayWidget', () => {
         expect(drawn(true)).toHaveLength(width === 320 ? 2 : 1);
       }
     }
+  });
+
+  it('makes the leaf a square card only when the list is beside it', () => {
+    const item = { id: '1', name: 'Ada', date: new Date(2026, 7, 3), daysAway: 5, turningAge: 36, important: true };
+    const list = [item, { ...item, id: '2', important: false }];
+    type Node = { props: { width?: number; height?: number; svgString?: string }; children?: Node[] };
+    const leaf = (rows: typeof list, width: number, height: number) =>
+      (buildWidgetTree(renderBirthdayWidget(rows, { width, height }).light) as unknown as Node).children![0];
+
+    for (const [width, height] of [[250, 170], [360, 170], [360, 110], [250, 300]]) {
+      const { props } = leaf(list, width, height);
+      expect(props.width).toBe(props.height);
+      expect(props.width!).toBeGreaterThan(0);
+      expect(props.width!).toBeLessThanOrEqual(Math.min(height - 20, width / 2));
+    }
+    expect(leaf(list, 170, 170).props.width).toBe('match_parent');
+    // Nobody else to list: the leaf keeps the whole widget.
+    expect(leaf([item], 360, 170).props.width).toBe('match_parent');
+  });
+
+  it('scatters confetti on the day and on every important leaf', () => {
+    const item = { id: '1', name: 'Ada', date: new Date(2026, 7, 3), daysAway: 5, turningAge: 36 };
+    const has = (over: object) =>
+      JSON.stringify(
+        buildWidgetTree(renderBirthdayWidget([{ ...item, important: false, ...over }], { width: 170, height: 170 }).dark),
+      ).includes('<svg');
+    expect(has({})).toBe(false);
+    expect(has({ daysAway: 0 })).toBe(true);
+    expect(has({ important: true })).toBe(true);
   });
 
   it('renders upcoming birthdays across all 7 supported languages', async () => {

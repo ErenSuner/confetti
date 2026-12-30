@@ -64,6 +64,8 @@ type RowProps = {
   right?: ReactNode;
   onPress?: () => void;
   chevron?: boolean;
+  /** For a row that opens something beneath itself: whether it is open. */
+  expanded?: boolean;
   destructive?: boolean;
   accessibilityLabel?: string;
 };
@@ -75,7 +77,8 @@ export function ListRow({
   icon,
   right,
   onPress,
-  chevron = !!onPress && !right,
+  expanded,
+  chevron = !!onPress && !right && expanded === undefined,
   destructive,
   accessibilityLabel,
 }: RowProps) {
@@ -101,6 +104,7 @@ export function ListRow({
         </Txt>
       ) : null}
       {right}
+      {expanded !== undefined ? <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={c.faint} /> : null}
       {chevron ? <Icon name="chevron-forward" size={18} color={c.faint} /> : null}
     </>
   );
@@ -112,6 +116,7 @@ export function ListRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.surfaceAlt }]}
     >
       {body}

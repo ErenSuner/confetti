@@ -2,10 +2,13 @@
 
 import {
   DEFAULT_REMINDER_TIME,
+  MIDNIGHT,
+  earlyTimeFor,
   formatTimeOfDay,
   isMidnight,
   parseTimeOfDay,
   serializeTimeOfDay,
+  timeChoice,
 } from '@/utils/reminderTime';
 
 it('round-trips a time through its stored form', () => {
@@ -27,6 +30,17 @@ it('falls back to 09:00 for anything that is not a time', () => {
     expect(parseTimeOfDay(raw)).toEqual(DEFAULT_REMINDER_TIME);
   }
   expect(DEFAULT_REMINDER_TIME).toEqual({ hour: 9, minute: 0 });
+});
+
+it('names the ready-made times and calls the rest custom', () => {
+  expect(timeChoice(MIDNIGHT)).toBe('midnight');
+  expect(timeChoice(DEFAULT_REMINDER_TIME)).toBe('morning');
+  expect(timeChoice({ hour: 9, minute: 5 })).toBe('custom');
+});
+
+it('keeps reminders days ahead out of the middle of the night', () => {
+  expect(earlyTimeFor(MIDNIGHT)).toEqual(DEFAULT_REMINDER_TIME);
+  expect(earlyTimeFor({ hour: 20, minute: 30 })).toEqual({ hour: 20, minute: 30 });
 });
 
 it('knows midnight', () => {

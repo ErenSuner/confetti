@@ -62,9 +62,9 @@ export type ReminderTime = { leadDays: number; hour: number | null };
 //   low        nothing before the day
 //   medium     the chosen early lead
 //   high       the chosen early lead, then a week and three days before (each
-//              only when the early lead is longer)
+//              only when the early lead is longer), and 00:00 on the day
 //
-// and, for all of them, 00:00 on the day and the usual hour on the day.
+// and, for all of them, the usual hour on the day.
 export function remindersFor(
   importance: Importance,
   early: EarlyLead = LEVEL_EARLY_LEAD[importance],
@@ -73,7 +73,8 @@ export function remindersFor(
     leadDays: PRESET_OFFSET_DAYS[lead],
     hour: null,
   }));
-  times.push({ leadDays: 0, hour: 0 }, { leadDays: 0, hour: null });
+  if (importance === 'high') times.push({ leadDays: 0, hour: 0 });
+  times.push({ leadDays: 0, hour: null });
   return times;
 }
 

@@ -172,7 +172,7 @@ removed):
   floatShadow }`. `c` is the active semantic `Palette` (see `src/theme/tokens.ts`;
   light + dark both first-class, swapped at runtime). Never hardcode hex in a
   component; use palette tokens. `accent` (calendar red) is reserved for the day
-  itself, and `accentFill` for the head of an important birthday's page; primary actions use `inverse`.
+  itself, and `accentFill` for an important birthday's page; primary actions use `inverse`.
 - **Type:** use `<Txt variant="…">` with the variants in `src/theme/type.ts`.
   Numerals (`numeralHero`, `numeral`, `numeralSmall`, `leafMonth`) use Barlow
   Condensed; everything else uses the system font. No uppercase labels.

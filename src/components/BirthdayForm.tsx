@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
-import { Choices } from '@/components/Choices';
 import { DateWheel, type DateValue } from '@/components/DateWheel';
+import { ImportantCard } from '@/components/ImportantCard';
 import { ListRow, ListSection } from '@/components/List';
+import { OptionList } from '@/components/OptionList';
 import { TimeWheel } from '@/components/TimeWheel';
 import { Txt } from '@/components/Txt';
 import { spacing } from '@/theme/tokens';
@@ -15,7 +16,17 @@ import { EARLY_LEAD_ORDER, importanceFor, type EarlyLead } from '@/utils/importa
 import { nextReminderAt } from '@/utils/notifications';
 import { useNotificationPermission } from '@/utils/notificationPermission';
 import { useRemindersEnabled } from '@/utils/reminderPreference';
-import { formatTimeOfDay, isMidnight, sameTime, type TimeOfDay } from '@/utils/reminderTime';
+import {
+  DEFAULT_REMINDER_TIME,
+  MIDNIGHT,
+  earlyTimeFor,
+  formatTimeOfDay,
+  isMidnight,
+  sameTime,
+  timeChoice,
+  type TimeChoice,
+  type TimeOfDay,
+} from '@/utils/reminderTime';
 
 export type BirthdayDraft = {
   name: string;
@@ -44,16 +55,21 @@ export function BirthdayForm({
   onSubmit?: () => void;
 }) {
   const { t } = useTranslation();
-  const { c, mode } = useTheme();
+  const { c } = useTheme();
   const [wheelOpen, setWheelOpen] = useState(false);
-  const [timeOpen, setTimeOpen] = useState(false);
+  const [leadOpen, setLeadOpen] = useState(false);
+  // Whether "Custom" was picked, which the time alone cannot tell: its wheel
+  // starts on the time that was chosen before.
+  const [customPicked, setCustomPicked] = useState(false);
+  const [timeWheelOpen, setTimeWheelOpen] = useState(false);
   const [remindersOn] = useRemindersEnabled();
   const time = draft.time;
   const permission = useNotificationPermission();
 
   const openWheel = () => {
     Keyboard.dismiss();
-    setTimeOpen(false);
+    setLeadOpen(false);
+    setTimeWheelOpen(false);
     if (!draft.date) {
       // Starts on today, which is as good a guess as any and better than the
       // 1st of January.
@@ -65,25 +81,38 @@ export function BirthdayForm({
 
   const toggleWheel = () => (wheelOpen ? setWheelOpen(false) : openWheel());
 
-  const toggleTime = () => {
+  const toggleLead = () => {
     Keyboard.dismiss();
     setWheelOpen(false);
-    setTimeOpen((open) => !open);
+    setTimeWheelOpen(false);
+    setLeadOpen((open) => !open);
   };
 
   const changeTime = (next: TimeOfDay) => {
     if (!sameTime(next, draft.time)) onChange({ ...draft, time: next });
   };
 
+  const choice: TimeChoice = customPicked ? 'custom' : timeChoice(time);
+  const chooseTime = (next: TimeChoice) => {
+    Keyboard.dismiss();
+    setWheelOpen(false);
+    setLeadOpen(false);
+    setCustomPicked(next === 'custom');
+    // Tapping "Custom" again puts its wheel away.
+    setTimeWheelOpen(next === 'custom' && !timeWheelOpen);
+    if (next === 'midnight') changeTime(MIDNIGHT);
+    if (next === 'morning') changeTime(DEFAULT_REMINDER_TIME);
+  };
+
   // The promise, in words: when the phone will actually say something. Worked
   // out by the scheduler's own arithmetic, so it is what will happen.
   const stored = draft.date ? toStoredDate(draft.date) : null;
   const next = stored ? nextReminderAt(stored, importanceFor(draft.important, draft.earlyLead), new Date(), draft.earlyLead, time) : null;
-  const midnight = isMidnight(time);
   const clock = formatTimeOfDay(time);
-  const description = t(descriptionKey(draft.important, draft.earlyLead, midnight), {
+  const description = t(descriptionKey(draft.important, draft.earlyLead, isMidnight(time)), {
     early: draft.earlyLead === 'day_of' ? '' : t(`early_long_${draft.earlyLead}`),
     time: clock,
+    earlyTime: formatTimeOfDay(earlyTimeFor(time)),
   });
 
   let promise: { text: string; warn?: boolean; onPress?: () => void } | null = null;
@@ -128,43 +157,46 @@ export function BirthdayForm({
             <DateWheel value={draft.date} onChange={(date) => onChange({ ...draft, date })} />
           </Animated.View>
         ) : null}
-        <ListRow
-          label={t('important')}
-          detail={t('important_detail')}
-          right={
-            <Switch
-              value={draft.important}
-              onValueChange={(important) => onChange({ ...draft, important })}
-              accessibilityLabel={t('important')}
-              trackColor={{ false: c.surfaceAlt, true: c.inverse }}
-              thumbColor={mode === 'dark' && draft.important ? c.onInverse : '#FFFFFF'}
-              ios_backgroundColor={c.surfaceAlt}
-              // The web build reads its own prop for the thumb when on.
-              {...(Platform.OS === 'web' ? ({ activeThumbColor: mode === 'dark' ? c.onInverse : '#FFFFFF' } as object) : {})}
-            />
-          }
-        />
       </ListSection>
 
-      <View>
-        <Txt variant="section" color={c.muted} style={styles.sectionTitle}>
-          {t('early_title')}
-        </Txt>
-        <Choices
-          accessibilityLabel={t('early_title')}
-          options={EARLY_LEAD_ORDER.map((lead) => ({ value: lead, label: t(`early_${lead}`) }))}
-          value={draft.earlyLead}
-          onChange={(earlyLead) => onChange({ ...draft, earlyLead })}
-        />
-        <ListSection style={styles.timeSection}>
+      <ImportantCard value={draft.important} onChange={(important) => onChange({ ...draft, important })} />
+
+      <View style={styles.reminders}>
+        <ListSection title={t('reminders')}>
           <ListRow
-            label={t('reminder_time')}
-            value={clock}
-            onPress={toggleTime}
-            chevron={false}
-            accessibilityLabel={`${t('reminder_time')}, ${clock}`}
+            label={t('early_title')}
+            value={t(`early_${draft.earlyLead}`)}
+            onPress={toggleLead}
+            expanded={leadOpen}
+            accessibilityLabel={`${t('early_title')}, ${t(`early_${draft.earlyLead}`)}`}
           />
-          {timeOpen ? (
+          {leadOpen ? (
+            <Animated.View entering={FadeIn.duration(180)}>
+              <OptionList
+                accessibilityLabel={t('early_title')}
+                options={EARLY_LEAD_ORDER.map((lead) => ({ value: lead, label: t(`early_${lead}`) }))}
+                value={draft.earlyLead}
+                onChange={(earlyLead) => {
+                  onChange({ ...draft, earlyLead });
+                  setLeadOpen(false);
+                }}
+              />
+            </Animated.View>
+          ) : null}
+        </ListSection>
+
+        <ListSection title={t('reminder_time')}>
+          <OptionList
+            accessibilityLabel={t('reminder_time')}
+            options={[
+              { value: 'midnight', label: t('time_midnight'), detail: t('time_midnight_detail') },
+              { value: 'morning', label: t('time_morning') },
+              { value: 'custom', label: t('time_custom'), trailing: choice === 'custom' ? clock : undefined },
+            ]}
+            value={choice}
+            onChange={chooseTime}
+          />
+          {timeWheelOpen ? (
             <Animated.View entering={FadeIn.duration(180)} style={styles.wheel}>
               <TimeWheel value={draft.time} onChange={changeTime} />
             </Animated.View>
@@ -173,7 +205,6 @@ export function BirthdayForm({
         <View style={styles.notes}>
           <Txt variant="footnote" color={c.muted}>
             {description}
-            {midnight ? ` ${t('midnight_note')}` : ''}
           </Txt>
           {promise ? (
             <Pressable onPress={promise.onPress} disabled={!promise.onPress}>
@@ -188,15 +219,16 @@ export function BirthdayForm({
   );
 }
 
-// Which sentence describes the reminders the two choices add up to. At 00:00
-// the two day-of reminders are one, so those sentences name the time once.
+// Which sentence describes the reminders the two choices add up to. An
+// important birthday is also reminded at 00:00 on the day, unless that is the
+// chosen time already.
 function descriptionKey(important: boolean, early: EarlyLead, midnight: boolean): string {
-  const suffix = midnight ? '_midnight' : '';
-  if (early === 'day_of') return `reminder_desc_day${suffix}`;
-  // An important birthday is only reminded again on the way when its first
-  // reminder comes before the last of those, three days ahead.
-  if (!important || early === '1_day' || early === '3_days') return `reminder_desc_early${suffix}`;
-  return `reminder_desc_high${early === '1_week' ? '_week' : ''}${suffix}`;
+  const twice = important && !midnight ? '_important' : '';
+  if (early === 'day_of') return `reminder_desc_day${twice}`;
+  // The reminders on the way only come when the first one is further out than
+  // the last of them, three days ahead.
+  if (!important || early === '1_day' || early === '3_days') return `reminder_desc_early${twice}`;
+  return `reminder_desc_high${early === '1_week' ? '_week' : ''}${midnight ? '_midnight' : ''}`;
 }
 
 // What the form says is wrong, or null when it is ready to save. Returned as a
@@ -237,7 +269,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   wheel: { paddingHorizontal: spacing.md, paddingVertical: spacing.md },
-  sectionTitle: { marginLeft: spacing.lg, marginBottom: spacing.sm },
-  timeSection: { marginTop: spacing.lg },
-  notes: { marginHorizontal: spacing.lg, marginTop: spacing.sm, gap: 4 },
+  reminders: { gap: spacing.xl },
+  notes: { marginHorizontal: spacing.lg, marginTop: -spacing.lg, gap: 4 },
 });

@@ -4,11 +4,12 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { YEARLY } from '@/utils/recurrence';
 import { getUpcomingOccurrences } from '@/utils/dates';
-import { remindersFor, type EarlyLead, type Importance } from '@/utils/importance';
+import { remindersFor, type EarlyLead, type Importance, type ReminderTime } from '@/utils/importance';
 import i18n from '@/lib/i18n';
 import {
   DEFAULT_REMINDER_TIME,
   REMINDER_TIME_KEY,
+  earlyTimeFor,
   parseTimeOfDay,
   type TimeOfDay,
 } from '@/utils/reminderTime';
@@ -24,8 +25,8 @@ import {
 export const MAX_NOTIFICATIONS = Platform.OS === 'android' ? 400 : 60;
 
 // When reminders arrive for a birthday that has no time of its own (see
-// reminderTime.ts). The one exception is the 00:00 reminder every
-// birthday gets as the day begins, which keeps its own hour.
+// reminderTime.ts). The one exception is the 00:00 reminder important
+// birthdays get as the day begins, which keeps its own hour.
 export const REMINDER_HOUR = DEFAULT_REMINDER_TIME.hour;
 
 // Whether reminders are on at all. The one switch in settings.
@@ -151,12 +152,12 @@ export function planBirthdayNotifications(
     // birthdays had their own.
     const own = birthday.reminderTime ?? time;
 
-    // With the chosen time at 00:00, the day-of reminder and the 00:00 one
-    // land on the same minute. One is enough.
+    // With the chosen time at 00:00, the day-of reminder and the 00:00 one an
+    // important birthday gets land on the same minute. One is enough.
     // The day-of one is the one kept: it is the reminder the budget protects.
     const times = remindersFor(birthday.importance, birthday.earlyLead);
     const keyOf = (r: (typeof times)[number]) => {
-      const at = resolveTime(r.hour, own);
+      const at = resolveTime(r, own);
       return `${r.leadDays}:${at.hour}:${at.minute}`;
     };
     const kept = new Map<string, (typeof times)[number]>();
@@ -166,7 +167,7 @@ export function planBirthdayNotifications(
 
     for (const r of times) {
       if (kept.get(keyOf(r)) !== r) continue;
-      const at = resolveTime(r.hour, own);
+      const at = resolveTime(r, own);
       const reminder = reminderFor(birthday, r.leadDays, at, r.hour !== null);
       if (!reminder) continue;
       if (r.leadDays === 0 && r.hour === null) dayOf.push(reminder);
@@ -182,8 +183,9 @@ export function planBirthdayNotifications(
 }
 
 // A reminder's own hour, or the chosen time when it has none.
-function resolveTime(hour: number | null, time: TimeOfDay): TimeOfDay {
-  return hour === null ? time : { hour, minute: 0 };
+function resolveTime({ leadDays, hour }: ReminderTime, time: TimeOfDay): TimeOfDay {
+  if (hour !== null) return { hour, minute: 0 };
+  return leadDays > 0 ? earlyTimeFor(time) : time;
 }
 
 // When the next reminder for a birthday will actually arrive, worked out the
@@ -203,7 +205,7 @@ export function nextReminderAt(
 
   for (const r of remindersFor(importance, early)) {
     const slot = slotFor(occurrence, r.leadDays);
-    const { hour, minute } = resolveTime(r.hour, time);
+    const { hour, minute } = resolveTime(r, time);
     let at = new Date(now.getFullYear(), slot.month - 1, slot.day, hour, minute, 0, 0);
     if (at.getTime() <= now.getTime()) {
       at = new Date(now.getFullYear() + 1, slot.month - 1, slot.day, hour, minute, 0, 0);

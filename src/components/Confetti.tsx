@@ -9,13 +9,26 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
-import { confettiPieces, inkColor, pieceBox, type ConfettiPiece } from '@/theme/confetti';
+import { confettiPieces, inkColor, pieceBox, type ConfettiArea, type ConfettiPiece } from '@/theme/confetti';
 
-// A few pieces of paper confetti behind a leaf on the day itself. They drift
+// A few pieces of paper confetti, behind a leaf on the day itself and on an
+// important birthday's red page (`onAccent`). They drift
 // down onto the page once, when it appears, and then stay where they landed.
 // With reduced motion on they are simply there.
 
-function Piece({ p, width, height, still }: { p: ConfettiPiece; width: number; height: number; still: boolean }) {
+function Piece({
+  p,
+  width,
+  height,
+  still,
+  onAccent,
+}: {
+  p: ConfettiPiece;
+  width: number;
+  height: number;
+  still: boolean;
+  onAccent?: boolean;
+}) {
   const { c } = useTheme();
   const fall = useSharedValue(still ? 1 : 0);
 
@@ -49,7 +62,7 @@ function Piece({ p, width, height, still }: { p: ConfettiPiece; width: number; h
           width: w,
           height: h,
           borderRadius: p.shape === 'dot' ? w / 2 : p.shape === 'strip' ? 1 : 1.5,
-          backgroundColor: inkColor(c, p.ink),
+          backgroundColor: inkColor(c, p.ink, onAccent),
         },
         style,
       ]}
@@ -57,10 +70,20 @@ function Piece({ p, width, height, still }: { p: ConfettiPiece; width: number; h
   );
 }
 
-export function Confetti({ seed }: { seed: string }) {
+export function Confetti({
+  seed,
+  onAccent,
+  count,
+  area,
+}: {
+  seed: string;
+  onAccent?: boolean;
+  count?: number;
+  area?: ConfettiArea;
+}) {
   const still = useReducedMotion();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [pieces] = useState(() => confettiPieces(seed));
+  const [pieces] = useState(() => confettiPieces(seed, count, area));
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -70,7 +93,9 @@ export function Confetti({ seed }: { seed: string }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onLayout}>
       {size
-        ? pieces.map((p, i) => <Piece key={i} p={p} width={size.width} height={size.height} still={still} />)
+        ? pieces.map((p, i) => (
+            <Piece key={i} p={p} width={size.width} height={size.height} still={still} onAccent={onAccent} />
+          ))
         : null}
     </View>
   );
