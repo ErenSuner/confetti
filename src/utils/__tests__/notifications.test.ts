@@ -19,6 +19,10 @@ import type { SimpleBirthday } from '@/data/mock';
 import type { Importance } from '@/utils/importance';
 import { getNextOccurrence } from '@/utils/dates';
 import { YEARLY } from '@/utils/recurrence';
+import { canScheduleExactAlarms } from '@/utils/exactAlarm';
+
+jest.mock('@/utils/exactAlarm', () => ({ canScheduleExactAlarms: jest.fn(() => true) }));
+const exactMock = canScheduleExactAlarms as jest.Mock;
 
 const TODAY = new Date(2026, 6, 15); // Wed 15 July 2026
 const scheduleMock = Notifications.scheduleNotificationAsync as jest.Mock;
@@ -363,6 +367,22 @@ describe('what actually reaches expo', () => {
     expect(scheduleMock).toHaveBeenCalledTimes(5);
 
     warn.mockRestore();
+  });
+
+  it('books the same plan again once exact alarms are allowed', async () => {
+    // What was booked without the access stays inexact until it is rebooked.
+    const list = [birthday('b1', 'Eleanor', '1990-08-03', 'low')];
+    exactMock.mockReturnValue(false);
+    await syncBirthdayNotifications(list, true);
+    scheduleMock.mockClear();
+
+    exactMock.mockReturnValue(true);
+    await syncBirthdayNotifications(list, true);
+    expect(scheduleMock).toHaveBeenCalled();
+    scheduleMock.mockClear();
+
+    await syncBirthdayNotifications(list, true);
+    expect(scheduleMock).not.toHaveBeenCalled();
   });
 
   it('still records a clean run, so an identical one is skipped', async () => {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Rect } from '@/theme/confetti';
-import { radius, spacing } from '@/theme/tokens';
+import { radius, redPaper, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import { Confetti } from './Confetti';
 import { Icon } from './Icon';
@@ -41,6 +41,7 @@ export function ImportantCard({ value, onChange }: { value: boolean; onChange: (
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: value ? c.accentFill : c.accentWash },
+        value && { experimental_backgroundImage: redPaper(c) },
         pressed && { transform: [{ scale: 0.985 }] },
       ]}
     >

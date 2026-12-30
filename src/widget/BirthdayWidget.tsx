@@ -7,7 +7,7 @@
 import { PixelRatio } from 'react-native';
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import { confettiPieces, confettiShapes, confettiSvg, scatterConfetti, svgPage, type Rect } from '@/theme/confetti';
-import { WEEKDAYS, monthDots, monthDotsSvg } from '@/theme/monthDots';
+import { FIGURE_HEIGHT, dotGrid, monthDotsSvg } from '@/theme/monthDots';
 import { dark, light, type Palette } from '@/theme/tokens';
 import { monthName, monthShort, weekdayName } from '@/utils/dates';
 import { daysLongLabel } from '@/utils/countdownLabel';
@@ -23,7 +23,7 @@ import i18n from '@/lib/i18n';
 // white leaf (dark in dark mode), the month in calendar red, the day in Barlow
 // Condensed, and red on the figure only when the day is today. An important
 // birthday's leaf is red all over: words in white, and in fine black the holes,
-// a rule and the month in dots, with confetti all over it but the print.
+// a rule and the month in dots, with confetti above and below the figure.
 
 export const WIDGET_NAME = 'NextBirthday';
 
@@ -58,6 +58,10 @@ const HOLES = 9;
 const HOLE = 4;
 const RULE = 9;
 const MIN_FIGURE = 34;
+// Where the printed figure starts in its line, in type sizes: the font's ascent
+// (1.075) less the height of the figure.
+const FIGURE_TOP = 1.075 - FIGURE_HEIGHT;
+const DOT = 2;
 
 // Room for a text on the red page. Nothing can be measured in a widget, so
 // this errs on the wide side.
@@ -98,10 +102,9 @@ function RedLeaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; ca
   const figureWidth = day.length * figure * 0.5;
   const nameY = figureY + figureHeight;
 
-  // The month in dots, as large as fits beside the figure.
-  const { weeks } = monthDots(b.date);
-  const cell = Math.min(15, (inner - figureWidth - 12) / WEEKDAYS, figureHeight / weeks);
-  const dots = cell >= 6 ? { x: width - pad - cell * WEEKDAYS, y: figureY + (figureHeight - cell * weeks) / 2 } : null;
+  // The month in dots, level with the figure and as tall, room allowing.
+  const grid = dotGrid(figure * FIGURE_HEIGHT, inner - figureWidth - 12, DOT, 5.5);
+  const dotsY = grid ? figureY + figure * FIGURE_TOP + (figure * FIGURE_HEIGHT - grid.height) / 2 : 0;
 
   const weekdayRoom = roomFor(weekday, 12, scale, inner);
   const print: Rect[] = [
@@ -109,8 +112,8 @@ function RedLeaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; ca
     { x: pad, y: top, width: roomFor(head, 16, scale, inner), height: HEAD * scale },
     { x: width - pad - weekdayRoom, y: top, width: weekdayRoom, height: HEAD * scale },
     { x: pad, y: ruleY, width: inner, height: 1 },
-    { x: pad, y: figureY, width: figureWidth, height: figureHeight },
-    ...(dots ? [{ ...dots, width: cell * WEEKDAYS, height: cell * weeks }] : []),
+    // The figure and the dots share a band that is kept clear from edge to edge.
+    { x: 0, y: figureY, width, height: figureHeight },
     { x: pad, y: nameY, width: roomFor(b.name, 14, scale, inner), height: NAME * scale },
     { x: pad, y: nameY + NAME * scale, width: roomFor(countdown, 12, scale, inner), height: LINE * scale },
     ...(age
@@ -125,11 +128,11 @@ function RedLeaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; ca
     return `<circle cx="${x.toFixed(1)}" cy="${(pad * 0.8).toFixed(1)}" r="${HOLE / 2}" fill="${c.onAccentInk}"/>`;
   }).join('');
   const rule = `<rect x="${pad}" y="${ruleY.toFixed(1)}" width="${inner}" height="1" fill="${c.onAccentInk}"/>`;
-  const pieces = scatterConfetti(b.id, b.daysAway === 0 ? 40 : 26, { width, height }, print);
+  const pieces = scatterConfetti(b.id, b.daysAway === 0 ? 28 : 16, { width, height }, print);
   const art =
     holes +
     rule +
-    (dots ? monthDotsSvg(b.date, c, dots.x, dots.y, cell) : '') +
+    (grid ? monthDotsSvg(b.date, c, width - pad - grid.width, dotsY, grid) : '') +
     confettiShapes(pieces, c, width, height, true);
 
   const line = (key: string, tall: number, child: React.JSX.Element) => (
@@ -144,6 +147,7 @@ function RedLeaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; ca
       style={{
         ...(card ? { width, height } : { width: 'match_parent', height: 'match_parent' }),
         backgroundColor: hex(c.accentFill),
+        backgroundGradient: { from: hex(c.accentFill), to: hex(c.accentFillEnd), orientation: 'TOP_BOTTOM' },
         borderRadius: corner,
         overflow: 'hidden',
       }}

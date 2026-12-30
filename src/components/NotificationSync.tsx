@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import i18n from '@/lib/i18n';
 import { useBirthdays } from '@/context/BirthdaysContext';
 import { syncBirthdayNotifications } from '@/utils/notifications';
+import { useExactAlarm } from '@/utils/exactAlarm';
 import { useNotificationPermission } from '@/utils/notificationPermission';
 import { useReminderTime } from '@/utils/reminderPreference';
 
@@ -16,6 +17,10 @@ export function NotificationSync() {
   // when it happens, so without watching the status the sync that would finally
   // book the reminders never runs. The hook re-reads on every foreground.
   const { status } = useNotificationPermission();
+
+  // The same goes for exact alarms: once allowed, what is booked has to be
+  // booked again to arrive on the minute.
+  const { allowed: exact } = useExactAlarm();
 
   // A new reminder time moves every reminder, so it reschedules like a list
   // change does.
@@ -46,7 +51,7 @@ export function NotificationSync() {
     if (!timeReady) return;
 
     syncBirthdayNotifications(birthdays, undefined, time);
-  }, [birthdays, loading, loadError, lang, status, time, timeReady]);
+  }, [birthdays, loading, loadError, lang, status, exact, time, timeReady]);
 
   return null;
 }

@@ -29,6 +29,54 @@ index 610d303..5f53858 100644
        val bitmap = notificationContent.getImage(context)
        bitmap?.let { builder.setLargeIcon(it) }
      } else {
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
+index 6f2bb38..c497e08 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
+@@ -1,9 +1,14 @@
+ package expo.modules.notifications.permissions
+ 
+ import android.Manifest
++import android.app.AlarmManager
+ import android.app.NotificationManager
++import android.content.ActivityNotFoundException
+ import android.content.Context
++import android.content.Intent
++import android.net.Uri
+ import android.os.Build
++import android.provider.Settings
+ import androidx.annotation.RequiresApi
+ import androidx.core.app.NotificationManagerCompat
+ import androidx.core.os.bundleOf
+@@ -32,6 +37,28 @@ class NotificationPermissionsModule : Module() {
+   override fun definition() = ModuleDefinition {
+     Name("ExpoNotificationPermissionsModule")
+ 
++    // Kindred: Android's "Alarms & reminders" access, read by src/utils/exactAlarm.ts.
++    Function("canScheduleExactAlarms") {
++      Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
++        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
++    }
++
++    Function("openExactAlarmSettings") {
++      val app = Uri.fromParts("package", context.packageName, null)
++      val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
++        context.startActivity(details)
++      } else {
++        try {
++          context.startActivity(
++            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++          )
++        } catch (e: ActivityNotFoundException) {
++          context.startActivity(details)
++        }
++      }
++    }
++
+     AsyncFunction("getPermissionsAsync") { promise: Promise ->
+       if (context.applicationContext.applicationInfo.targetSdkVersion >= 33 && Build.VERSION.SDK_INT >= 33) {
+         getPermissionsWithPromiseImplApi33(promise)
 diff --git a/node_modules/expo-notifications/android/src/main/res/drawable/kindred_important.xml b/node_modules/expo-notifications/android/src/main/res/drawable/kindred_important.xml
 new file mode 100644
 index 0000000..282a230

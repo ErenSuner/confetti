@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Source of feature-graphic.png (1024 x 500). Colours are from src/theme/tokens.ts.
+     Render it with a headless browser at that window size. -->
+<html lang="en">
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Barlow; src: url(../fonts/BarlowCondensed_600SemiBold.ttf); }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1024px; height: 500px; overflow: hidden; background: linear-gradient(#cf2c29, #b92421); position: relative; font-family: Barlow; color: #fff; }
+  svg { position: absolute; inset: 0; }
+  .name { position: absolute; left: 88px; top: 66px; font-size: 58px; line-height: 70px; }
+  .day { position: absolute; left: 80px; top: 126px; font-size: 380px; line-height: 380px; letter-spacing: -6px; }
+</style>
+<svg id="art" width="1024" height="500"></svg>
+<div class="name">Kindred</div>
+<div class="day">17</div>
+<script>
+{
+  const ink = '#1D1D20', soft = '#FF9F99', white = '#fff';
+  let s = '';
+  for (let i = 0; i < 17; i++) s += `<circle cx="${88 + (848 * i) / 16}" cy="38" r="7" fill="${ink}"/>`;
+  s += `<rect x="88" y="146" width="848" height="2" fill="${ink}"/>`;
+  // January 2027, as src/theme/monthDots.ts lays it out: level with the figure.
+  // The figure stands on 0.9 of its line and is 0.7 of the type size tall.
+  const top = 126 + 380 * 0.2, height = 380 * 0.7, dot = 10, pitch = (height - dot) / 5;
+  const left = 936 - pitch * 6 - dot;
+  for (let i = 0; i < 42; i++) {
+    const day = i - 3, x = left + dot / 2 + (i % 7) * pitch, y = top + dot / 2 + Math.floor(i / 7) * pitch;
+    if (day === 17) s += `<circle cx="${x}" cy="${y}" r="7" fill="${white}"/><circle cx="${x}" cy="${y}" r="19" fill="none" stroke="${white}" stroke-width="3"/>`;
+    else s += `<circle cx="${x}" cy="${y}" r="${dot / 2}" fill="${ink}" ${day < 1 || day > 31 ? 'fill-opacity=".28"' : ''}/>`;
+  }
+  // Confetti, above and below the band the figure and the dots share.
+  const strip = (x, y, r, f) => `<rect x="-14" y="-4" width="28" height="8" rx="2" fill="${f}" transform="translate(${x} ${y}) rotate(${r})"/>`;
+  const square = (x, y, r, f) => `<rect x="-7" y="-7" width="14" height="14" rx="3" fill="${f}" transform="translate(${x} ${y}) rotate(${r})"/>`;
+  s += strip(352, 92, 62, soft) + square(438, 112, 20, white) + strip(540, 86, -28, ink) + square(640, 108, 50, soft) + strip(742, 90, 35, white) + square(838, 112, 12, ink) + strip(922, 90, -50, soft);
+  s += strip(34, 250, 70, white) + square(30, 420, 30, soft) + strip(120, 480, 10, ink) + square(262, 484, 40, white) + strip(420, 478, -30, soft) + square(556, 486, 15, ink) + strip(690, 482, 24, white) + square(824, 480, 60, soft) + strip(986, 440, 65, ink) + square(992, 230, 25, white);
+  document.getElementById('art').innerHTML = s;
+}
+</script>
+</html>

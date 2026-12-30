@@ -32,6 +32,8 @@ export type Palette = {
   accentWash: string;
   /** Solid red behind `onAccent` print: an important birthday's page. */
   accentFill: string;
+  /** What `accentFill` deepens to at the foot of a page. */
+  accentFillEnd: string;
   onAccent: string;
   /** Secondary print on `accentFill`. */
   onAccentMuted: string;
@@ -65,6 +67,7 @@ export const light: Palette = {
   accent: '#D7312E',
   accentWash: '#FBEAE9',
   accentFill: '#CF2C29',
+  accentFillEnd: '#B92421',
   onAccent: '#FFFFFF',
   onAccentMuted: '#FFEBEA',
   onAccentInk: '#1D1D20',
@@ -94,6 +97,7 @@ export const dark: Palette = {
   accent: '#FF5B52',
   accentWash: '#3A1715',
   accentFill: '#C9302C',
+  accentFillEnd: '#B02825',
   onAccent: '#FFFFFF',
   onAccentMuted: '#FFEBEA',
   onAccentInk: '#1D1D20',
@@ -108,6 +112,9 @@ export const dark: Palette = {
 
   overlay: 'rgba(0, 0, 0, 0.6)',
 };
+
+/** The red page's paper: a faint deepening from head to foot. */
+export const redPaper = (c: Palette) => `linear-gradient(to bottom, ${c.accentFill}, ${c.accentFillEnd})`;
 
 export const spacing = {
   unit: 4,

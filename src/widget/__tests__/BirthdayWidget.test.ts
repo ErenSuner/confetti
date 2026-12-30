@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import { PixelRatio } from 'react-native';
 import { renderBirthdayWidget } from '@/widget/BirthdayWidget';
 import { light, dark } from '@/theme/tokens';
 import i18n, { SUPPORTED_LANGUAGES } from '@/lib/i18n';
@@ -72,6 +73,22 @@ describe('BirthdayWidget', () => {
     expect(has({})).toBe(false);
     expect(has({ daysAway: 0 })).toBe(true);
     expect(has({ important: true })).toBe(true);
+  });
+
+  it('keeps confetti out of the band the figure and the dots share', () => {
+    // Jest's phone has its text size doubled, which leaves no room for the dots.
+    const scale = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1);
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      const b = { id, name: 'Ada', date: new Date(2027, 0, 17), daysAway: 0, important: true };
+      const drawn = JSON.stringify(buildWidgetTree(renderBirthdayWidget([b], { width: 190, height: 190 }).light));
+      const dots = [...drawn.matchAll(/cy=\\"([\d.]+)\\" r=\\"1\.00\\"/g)].map((m) => Number(m[1]));
+      expect(dots).toHaveLength(41);
+      const [top, bottom] = [Math.min(...dots), Math.max(...dots)];
+      const pieces = [...drawn.matchAll(/translate\([\d.]+ ([\d.]+)\)/g)].map((m) => Number(m[1]));
+      expect(pieces.length).toBeGreaterThan(3);
+      for (const y of pieces) expect(y < top || y > bottom).toBe(true);
+    }
+    scale.mockRestore();
   });
 
   it('rounds the card in step with the widget around it', () => {

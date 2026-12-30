@@ -43,7 +43,7 @@ One object.
 - **Date**: day and month, required. Year optional; without it there is no age.
 - **Important**: yes or no. An important birthday stands out: its leaf
   and its widget are red all over with confetti and fine black calendar print
-  (holes, a rule, the month in dots with the day marked), its list row says "Important",
+  (holes, a rule, the month as a full grid of dots with the day marked), its list row says "Important",
   and its notifications carry a picture (Android).
 - **First reminder**: on the day, one or three days, one, two or three weeks, or
   a month before. Open to every birthday, important or not.
@@ -87,7 +87,9 @@ time in five-minute steps. The extra 00:00 one important birthdays get keeps its
 own time. At a reminder time of 00:00 the two day-of reminders are one, and the
 reminders days ahead arrive at 09:00, not in the middle of the night. They are scheduled on the
 device; nothing is pushed from a server. There is a master switch in settings to turn them off
-entirely, and a warning if the operating system has denied permission.
+entirely, a warning if the operating system has denied permission, and on
+Android a row to allow exact alarms while they are off, since without them a
+reminder can come a few minutes late.
 
 **Backup**: the whole list as a short piece of text, sent through the system
 share sheet (to Notes, mail, a drive). Restoring means pasting that text back.

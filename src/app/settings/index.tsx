@@ -31,6 +31,7 @@ import {
   sendTestNotification,
   syncBirthdayNotifications,
 } from '@/utils/notifications';
+import { useExactAlarm } from '@/utils/exactAlarm';
 import { useNotificationPermission } from '@/utils/notificationPermission';
 import { useRemindersEnabled } from '@/utils/reminderPreference';
 import { maybeRequestStoreReview } from '@/utils/storeReview';
@@ -53,6 +54,7 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const { c, mode, pref, setPref } = useTheme();
   const permission = useNotificationPermission();
+  const exactAlarm = useExactAlarm();
   const { birthdays, importFromContacts } = useBirthdays();
   const [remindersOn, setRemindersOn] = useRemindersEnabled();
   const [langOpen, setLangOpen] = useState(false);
@@ -201,6 +203,9 @@ export default function Settings() {
                 />
               }
             />
+            {!exactAlarm.allowed && remindersOn ? (
+              <ListRow label={t('exact_alarm')} detail={t('exact_alarm_detail')} onPress={exactAlarm.open} />
+            ) : null}
             {Platform.OS === 'android' && remindersOn ? (
               <ListRow
                 label={t('battery_settings')}

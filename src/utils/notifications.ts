@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { YEARLY } from '@/utils/recurrence';
 import { getUpcomingOccurrences } from '@/utils/dates';
+import { canScheduleExactAlarms } from '@/utils/exactAlarm';
 import { remindersFor, type EarlyLead, type Importance, type ReminderTime } from '@/utils/importance';
 import i18n from '@/lib/i18n';
 import {
@@ -309,7 +310,10 @@ async function runSync(birthdays: SimpleBirthday[], nudgesEnabled?: boolean, tim
   // Worked out before anything is cancelled: if this run would rebuild exactly
   // what is already scheduled, leaving it alone is both cheaper and safer than
   // tearing it down and writing it again.
-  const signature = isEnabled ? signatureOf(plan) : 'off';
+  //
+  // A reminder booked without exact alarm access stays inexact after it is
+  // granted, so the same plan has to be booked again then.
+  const signature = isEnabled ? `${canScheduleExactAlarms()}${signatureOf(plan)}` : 'off';
   if (signature === appliedSignature) return;
 
   try {
