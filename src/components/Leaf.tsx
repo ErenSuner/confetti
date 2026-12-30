@@ -1,13 +1,34 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Children, useMemo, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
-import { RED_PAGE_AREA } from '@/theme/confetti';
+import type { Rect } from '@/theme/confetti';
+import { WEEKDAYS } from '@/theme/monthDots';
 import { monthName, weekdayName } from '@/utils/dates';
 import { Confetti } from './Confetti';
+import { MonthDots } from './MonthDots';
 import { Txt } from './Txt';
 
 const HOLES = 13;
+
+// What two figures of the day take up at the normal text size.
+const FIGURE_WIDTH = 124;
+
+// The printed parts of a page and the part each is measured inside, so that
+// confetti can be kept off all of them.
+type Boxes = Record<string, Rect & { inside?: string }>;
+
+function placesOf(boxes: Boxes): Rect[] {
+  return Object.entries(boxes)
+    .filter(([name]) => !GROUPS.includes(name))
+    .map(([, box]) => {
+      const group = box.inside ? boxes[box.inside] : undefined;
+      return { x: box.x + (group?.x ?? 0), y: box.y + (group?.y ?? 0), width: box.width, height: box.height };
+    });
+}
+
+// Only there to place what is inside them.
+const GROUPS = ['head', 'figure', 'foot'];
 
 // A page from a tear-off desk calendar, turned to one day.
 //
@@ -16,8 +37,9 @@ const HOLES = 13;
 // perforations along the top edge is the only ornament — it is what makes it
 // read as a page rather than a card. On a birthday (`festive`) a little paper
 // confetti is scattered behind the print. An important birthday (`important`)
-// has a page that is red all over, printed in white, with confetti beside the
-// figure.
+// has a page that is red all over: words in white, and in fine black the holes,
+// a rule under the month and the month itself in dots, with its day marked.
+// Confetti lies all over it, clear of the print.
 export function Leaf({
   date,
   highlight,
@@ -38,41 +60,91 @@ export function Leaf({
   accessibilityLabel?: string;
 }) {
   const { c } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const [boxes, setBoxes] = useState<Boxes>({});
+  const lines = Children.toArray(children);
+
+  const measure = (name: string, inside?: string) =>
+    important
+      ? (e: LayoutChangeEvent) => {
+          const { x, y, width: w, height: h } = e.nativeEvent.layout;
+          setBoxes((prev) => {
+            const old = prev[name];
+            if (old && old.x === x && old.y === y && old.width === w && old.height === h) return prev;
+            return { ...prev, [name]: { x, y, width: w, height: h, inside } };
+          });
+        }
+      : undefined;
+
+  // The room beside the figure, for a month of seven columns.
+  const beside = Math.min(width, 560) - spacing.page * 2 - spacing.xl * 2 - FIGURE_WIDTH * fontScale - spacing.md;
+  const cell = Math.min(18, Math.floor(beside / WEEKDAYS));
+  const dots = !!important && cell >= 8;
+
+  // Nothing is thrown until everything it has to miss has been measured.
+  const printed = [
+    ...['holes', 'head', 'month', 'weekday', 'rule', 'figure', 'day'],
+    ...(dots ? ['dots'] : []),
+    ...(lines.length > 0 ? ['foot', 'footRule', ...lines.map((_, i) => `line${i}`)] : []),
+  ];
+  const measured = printed.every((name) => boxes[name]);
+  const names = printed.join();
+  const avoid = useMemo(
+    () => placesOf(Object.fromEntries(names.split(',').flatMap((n) => (boxes[n] ? [[n, boxes[n]]] : [])))),
+    [boxes, names],
+  );
   const paper = { backgroundColor: important ? c.accentFill : c.surface };
 
   const page = (
     <>
-      {festive ? (
-        <Confetti
-          // Marking a birthday important changes where its pieces lie.
-          key={important ? 'red' : 'white'}
-          seed={festive}
-          {...(important && { onAccent: true, count: highlight ? 34 : 20, area: RED_PAGE_AREA })}
-        />
-      ) : null}
-      <View>
-        <View style={styles.perforation}>
-          {Array.from({ length: HOLES }, (_, i) => (
-            <View key={i} style={[styles.hole, { backgroundColor: c.bg }]} />
-          ))}
-        </View>
-
-        <View style={styles.head}>
-          <Txt variant="leafMonth" color={important ? c.onAccent : c.accent}>
-            {monthName(date)}
-          </Txt>
-          <Txt variant="callout" color={important ? c.onAccentMuted : c.muted}>
-            {weekdayName(date)}
-          </Txt>
-        </View>
+      {festive && !important ? <Confetti seed={festive} /> : null}
+      {festive && important && measured ? <Confetti seed={festive} count={highlight ? 40 : 26} avoid={avoid} /> : null}
+      <View style={styles.perforation} onLayout={measure('holes')}>
+        {Array.from({ length: HOLES }, (_, i) => (
+          <View key={i} style={[styles.hole, { backgroundColor: important ? c.onAccentInk : c.bg }]} />
+        ))}
       </View>
 
-      <Txt variant="numeralHero" color={important ? c.onAccent : highlight ? c.accent : c.text} style={styles.day}>
-        {date.getDate()}
-      </Txt>
+      <View style={styles.head} onLayout={measure('head')}>
+        <Txt variant="leafMonth" color={important ? c.onAccent : c.accent} onLayout={measure('month', 'head')}>
+          {monthName(date)}
+        </Txt>
+        <Txt
+          variant="callout"
+          color={important ? c.onAccentMuted : c.muted}
+          onLayout={measure('weekday', 'head')}
+        >
+          {weekdayName(date)}
+        </Txt>
+      </View>
+      {important ? (
+        <View style={[styles.rule, { backgroundColor: c.onAccentInk }]} onLayout={measure('rule')} />
+      ) : null}
 
-      {children ? (
-        <View style={[styles.foot, { borderTopColor: important ? c.onAccentMuted : c.line }]}>{children}</View>
+      <View style={styles.figure} onLayout={measure('figure')}>
+        <Txt
+          variant="numeralHero"
+          color={important ? c.onAccent : highlight ? c.accent : c.text}
+          onLayout={measure('day', 'figure')}
+        >
+          {date.getDate()}
+        </Txt>
+        {dots ? <MonthDots date={date} cell={cell} onLayout={measure('dots', 'figure')} /> : null}
+      </View>
+
+      {lines.length > 0 ? (
+        <View style={styles.foot} onLayout={measure('foot')}>
+          <View
+            style={[styles.footRule, { backgroundColor: important ? c.onAccentInk : c.line }]}
+            onLayout={measure('footRule', 'foot')}
+          />
+          {lines.map((line, i) => (
+            // As wide as its words, so the room beside them is known to be free.
+            <View key={i} style={styles.line} onLayout={measure(`line${i}`, 'foot')}>
+              {line}
+            </View>
+          ))}
+        </View>
       ) : null}
     </>
   );
@@ -117,15 +189,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
   },
-  day: {
-    paddingHorizontal: spacing.xl - 4,
+  rule: { height: 1, marginHorizontal: spacing.xl, marginTop: spacing.sm },
+  figure: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: spacing.xl - 4,
+    paddingRight: spacing.xl,
     marginTop: spacing.xs,
   },
   foot: {
     marginTop: spacing.md,
     marginHorizontal: spacing.xl,
     paddingTop: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
     gap: 4,
   },
+  footRule: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth },
+  line: { alignSelf: 'flex-start', maxWidth: '100%' },
 });

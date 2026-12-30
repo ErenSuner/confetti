@@ -42,7 +42,8 @@ One object.
 - **Name**: free text. Whatever the user calls this person.
 - **Date**: day and month, required. Year optional; without it there is no age.
 - **Important**: yes or no. An important birthday stands out: its leaf
-  and its widget are red all over with confetti, its list row says "Important",
+  and its widget are red all over with confetti and fine black calendar print
+  (holes, a rule, the month in dots with the day marked), its list row says "Important",
   and its notifications carry a picture (Android).
 - **First reminder**: on the day, one or three days, one, two or three weeks, or
   a month before. Open to every birthday, important or not.

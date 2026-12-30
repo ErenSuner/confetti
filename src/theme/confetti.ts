@@ -46,15 +46,7 @@ function hash(text: string) {
   return h >>> 0;
 }
 
-/** Part of a page, as fractions of its width and height. */
-export type ConfettiArea = { left: number; right: number; top: number; bottom: number };
-
-// Where confetti lands on an important birthday's red page: beside the figure,
-// between the head and the name. White pieces behind white print would eat the
-// words, so there it keeps clear of all of them.
-export const RED_PAGE_AREA: ConfettiArea = { left: 0.46, right: 0.96, top: 0.23, bottom: 0.62 };
-
-export function confettiPieces(seedText: string, count = 22, area?: ConfettiArea): ConfettiPiece[] {
+export function confettiPieces(seedText: string, count = 22): ConfettiPiece[] {
   const r = random(hash(seedText));
   const pieces: ConfettiPiece[] = [];
   for (let i = 0; i < count; i++) {
@@ -62,12 +54,8 @@ export function confettiPieces(seedText: string, count = 22, area?: ConfettiArea
     // stays clear: most pieces fall down the right side, the rest along the
     // top edge.
     const band = r() < 0.28;
-    let x = band ? 0.3 + r() * 0.3 : 0.55 + r() * 0.42;
-    let y = band ? 0.03 + r() * 0.15 : 0.03 + r() * 0.92;
-    if (area) {
-      x = area.left + r() * (area.right - area.left);
-      y = area.top + r() * (area.bottom - area.top);
-    }
+    const x = band ? 0.3 + r() * 0.3 : 0.55 + r() * 0.42;
+    const y = band ? 0.03 + r() * 0.15 : 0.03 + r() * 0.92;
     const pick = r();
     const shape: ConfettiShape = pick < 0.55 ? 'strip' : pick < 0.85 ? 'square' : 'dot';
     const inkPick = r();
@@ -78,10 +66,9 @@ export function confettiPieces(seedText: string, count = 22, area?: ConfettiArea
   return pieces;
 }
 
-// On the red page the red pieces turn white and the others a lighter and a
-// deeper red.
+// On the red page the red pieces turn white and the grey ones a lighter red.
 export function inkColor(c: Palette, ink: ConfettiPiece['ink'], onAccent = false) {
-  if (onAccent) return ink === 'accent' ? c.onAccent : ink === 'text' ? c.confettiDeep : c.confettiSoft;
+  if (onAccent) return ink === 'accent' ? c.onAccent : ink === 'text' ? c.onAccentInk : c.confettiSoft;
   return ink === 'accent' ? c.accent : ink === 'text' ? c.text : c.faint;
 }
 
@@ -91,9 +78,74 @@ export function pieceBox(p: ConfettiPiece) {
   return { w: p.size, h: p.size };
 }
 
+/** A place on a page, in dp. */
+export type Rect = { x: number; y: number; width: number; height: number };
+
+// How far a piece stays from print, and from the next piece, in dp.
+const CLEAR = 4;
+const APART = 6;
+
+/** Half the space a piece can take up, whichever way it is turned. */
+export function pieceReach(p: ConfettiPiece) {
+  const { w, h } = pieceBox(p);
+  return p.shape === 'dot' ? w / 2 : Math.hypot(w, h) / 2;
+}
+
+// Confetti for an important birthday's red page: all over it, but never on the
+// print. White pieces under white words would eat them, so a piece that lands
+// on anything in `avoid` is thrown again, and left out when there is no room.
+export function scatterConfetti(
+  seedText: string,
+  count: number,
+  size: { width: number; height: number },
+  avoid: Rect[],
+): ConfettiPiece[] {
+  const r = random(hash(seedText));
+  const pieces: ConfettiPiece[] = [];
+  for (let i = 0; i < count; i++) {
+    const pick = r();
+    const shape: ConfettiShape = pick < 0.55 ? 'strip' : pick < 0.85 ? 'square' : 'dot';
+    const inkPick = r();
+    const piece: ConfettiPiece = {
+      x: 0,
+      y: 0,
+      shape,
+      size: shape === 'strip' ? 8 + r() * 4 : shape === 'square' ? 4.5 + r() * 2 : 4 + r() * 1.5,
+      rotate: Math.round(r() * 180 - 90),
+      // Never a black dot: those are the days of the month.
+      ink: inkPick < 0.4 ? 'accent' : inkPick < 0.75 && shape !== 'dot' ? 'text' : 'faint',
+      delay: r(),
+    };
+    const reach = pieceReach(piece);
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const x = reach + r() * (size.width - reach * 2);
+      const y = reach + r() * (size.height - reach * 2);
+      const gap = reach + CLEAR;
+      const onPrint = avoid.some(
+        (a) => x > a.x - gap && x < a.x + a.width + gap && y > a.y - gap && y < a.y + a.height + gap,
+      );
+      const onPiece = pieces.some(
+        (p) => Math.hypot(p.x * size.width - x, p.y * size.height - y) < reach + pieceReach(p) + APART,
+      );
+      if (onPrint || onPiece || size.width <= reach * 2 || size.height <= reach * 2) continue;
+      pieces.push({ ...piece, x: x / size.width, y: y / size.height });
+      break;
+    }
+  }
+  return pieces;
+}
+
 /** The same scatter as an SVG, for places that cannot lay out views (the widget). */
-export function confettiSvg(pieces: ConfettiPiece[], c: Palette, width: number, height: number, onAccent = false) {
-  const body = pieces
+export function confettiSvg(pieces: ConfettiPiece[], c: Palette, width: number, height: number) {
+  return svgPage(confettiShapes(pieces, c, width, height), width, height);
+}
+
+export function svgPage(body: string, width: number, height: number) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`;
+}
+
+export function confettiShapes(pieces: ConfettiPiece[], c: Palette, width: number, height: number, onAccent = false) {
+  return pieces
     .map((p) => {
       const cx = (p.x * width).toFixed(1);
       const cy = (p.y * height).toFixed(1);
@@ -106,5 +158,4 @@ export function confettiSvg(pieces: ConfettiPiece[], c: Palette, width: number, 
       );
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`;
 }

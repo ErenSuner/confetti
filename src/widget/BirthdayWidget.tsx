@@ -4,8 +4,10 @@
 // React; compiled, they call a memo-cache hook, the call throws, nothing is
 // drawn, and the widget sits on the home screen as an empty, see-through box.
 
+import { PixelRatio } from 'react-native';
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
-import { RED_PAGE_AREA, confettiPieces, confettiSvg } from '@/theme/confetti';
+import { confettiPieces, confettiShapes, confettiSvg, scatterConfetti, svgPage, type Rect } from '@/theme/confetti';
+import { WEEKDAYS, monthDots, monthDotsSvg } from '@/theme/monthDots';
 import { dark, light, type Palette } from '@/theme/tokens';
 import { monthName, monthShort, weekdayName } from '@/utils/dates';
 import { daysLongLabel } from '@/utils/countdownLabel';
@@ -20,8 +22,8 @@ import i18n from '@/lib/i18n';
 // is built from the widget library's primitives. The look follows the app:
 // white leaf (dark in dark mode), the month in calendar red, the day in Barlow
 // Condensed, and red on the figure only when the day is today. An important
-// birthday's leaf is red all over, printed in white, with confetti beside the
-// figure.
+// birthday's leaf is red all over: words in white, and in fine black the holes,
+// a rule and the month in dots, with confetti all over it but the print.
 
 export const WIDGET_NAME = 'NextBirthday';
 
@@ -31,31 +33,189 @@ const NUMERALS = 'BarlowCondensed_600SemiBold';
 
 const hex = (value: string) => value as ColorProp;
 
-// The widget's corner radius and the leaf's inner margin, in dp.
-const CORNER = 22;
+// The widget's corner radius and the leaf's inner margin, in dp. Launchers cut
+// widgets to a radius of their own, at most 28 on Android and, with the size
+// Samsung draws them at, 29 here. Ours is just rounder than either, so the
+// corner that shows is always this one.
+const CORNER = 30;
 const PAD = 16;
 
-// The square card on a wide widget: the gap around it, its corners, which
-// follow the widget's own at that distance, and its inner margin.
+// The square card on a wide widget: the gap around it, its corners and its
+// inner margin. Two rounded corners run parallel when they share a centre: the
+// inner radius is the outer one less the gap between them.
 const CARD_GAP = 10;
-const CARD_CORNER = 14;
+const CARD_CORNER = CORNER - CARD_GAP;
 const CARD_PAD = 12;
 
 type Size = { width: number; height: number };
 
+// Lines of the red page in dp at the normal text size: how tall each is.
+const HEAD = 21;
+const NAME = 20;
+const LINE = 17;
+// The holes along its top edge, and the rule under the month with its margins.
+const HOLES = 9;
+const HOLE = 4;
+const RULE = 9;
+const MIN_FIGURE = 34;
+
+// Room for a text on the red page. Nothing can be measured in a widget, so
+// this errs on the wide side.
+const roomFor = (text: string, fontSize: number, scale: number, most: number) =>
+  Math.min(most, text.length * fontSize * scale * 0.62 + 4);
+
+// An important birthday's leaf. Every line has a set height, so that where the
+// words are is known and the black print and the confetti can go around them.
+function RedLeaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; card?: boolean }) {
+  const width = Math.max(1, Math.round(size.width));
+  const height = Math.max(1, Math.round(size.height));
+  const pad = card ? CARD_PAD : PAD;
+  const inner = Math.max(1, width - pad * 2);
+  const scale = PixelRatio.getFontScale();
+  const corner = card ? CARD_CORNER : CORNER;
+
+  // What is left for the figure once the words have their room. The age is
+  // the first to go when that is too little.
+  const holesEnd = pad + HOLE;
+  const free = height - holesEnd - pad;
+  const words = (HEAD + NAME + LINE) * scale + RULE;
+  const wanted = Math.max(MIN_FIGURE, Math.min(72, Math.min(width, height) * 0.36));
+  const age = b.turningAge && free - words - LINE * scale >= Math.min(wanted, 44) * 1.15 ? b.turningAge : null;
+  const room = free - words - (age ? LINE * scale : 0);
+  const figure = Math.max(MIN_FIGURE, Math.min(wanted, room / 1.15));
+  const figureHeight = figure * 1.15;
+  const total = words + (age ? LINE * scale : 0) + figureHeight;
+  const top = holesEnd + Math.max(0, (free - total) / 2);
+
+  const head = monthName(b.date);
+  const weekday = weekdayName(b.date);
+  const day = String(b.date.getDate());
+  const countdown = daysLongLabel(b.daysAway);
+  const ageText = age ? i18n.t('turns_age', { age }) : '';
+
+  const ruleY = top + HEAD * scale + RULE / 2;
+  const figureY = top + HEAD * scale + RULE;
+  const figureWidth = day.length * figure * 0.5;
+  const nameY = figureY + figureHeight;
+
+  // The month in dots, as large as fits beside the figure.
+  const { weeks } = monthDots(b.date);
+  const cell = Math.min(15, (inner - figureWidth - 12) / WEEKDAYS, figureHeight / weeks);
+  const dots = cell >= 6 ? { x: width - pad - cell * WEEKDAYS, y: figureY + (figureHeight - cell * weeks) / 2 } : null;
+
+  const weekdayRoom = roomFor(weekday, 12, scale, inner);
+  const print: Rect[] = [
+    { x: 0, y: 0, width, height: holesEnd },
+    { x: pad, y: top, width: roomFor(head, 16, scale, inner), height: HEAD * scale },
+    { x: width - pad - weekdayRoom, y: top, width: weekdayRoom, height: HEAD * scale },
+    { x: pad, y: ruleY, width: inner, height: 1 },
+    { x: pad, y: figureY, width: figureWidth, height: figureHeight },
+    ...(dots ? [{ ...dots, width: cell * WEEKDAYS, height: cell * weeks }] : []),
+    { x: pad, y: nameY, width: roomFor(b.name, 14, scale, inner), height: NAME * scale },
+    { x: pad, y: nameY + NAME * scale, width: roomFor(countdown, 12, scale, inner), height: LINE * scale },
+    ...(age
+      ? [{ x: pad, y: nameY + (NAME + LINE) * scale, width: roomFor(ageText, 12, scale, inner), height: LINE * scale }]
+      : []),
+  ];
+
+  // The holes start and end where the corners do.
+  const first = Math.max(pad, corner * 0.75);
+  const holes = Array.from({ length: HOLES }, (_, i) => {
+    const x = first + ((width - first * 2) * i) / (HOLES - 1);
+    return `<circle cx="${x.toFixed(1)}" cy="${(pad * 0.8).toFixed(1)}" r="${HOLE / 2}" fill="${c.onAccentInk}"/>`;
+  }).join('');
+  const rule = `<rect x="${pad}" y="${ruleY.toFixed(1)}" width="${inner}" height="1" fill="${c.onAccentInk}"/>`;
+  const pieces = scatterConfetti(b.id, b.daysAway === 0 ? 40 : 26, { width, height }, print);
+  const art =
+    holes +
+    rule +
+    (dots ? monthDotsSvg(b.date, c, dots.x, dots.y, cell) : '') +
+    confettiShapes(pieces, c, width, height, true);
+
+  const line = (key: string, tall: number, child: React.JSX.Element) => (
+    <FlexWidget key={key} style={{ width: 'match_parent', height: tall, flexDirection: 'column', justifyContent: 'center' }}>
+      {child}
+    </FlexWidget>
+  );
+  const small = { fontSize: 12, color: hex(c.onAccentMuted) };
+
+  return (
+    <OverlapWidget
+      style={{
+        ...(card ? { width, height } : { width: 'match_parent', height: 'match_parent' }),
+        backgroundColor: hex(c.accentFill),
+        borderRadius: corner,
+        overflow: 'hidden',
+      }}
+    >
+      <SvgWidget svg={svgPage(art, width, height)} style={{ width, height }} />
+      <FlexWidget
+        style={{
+          width: 'match_parent',
+          height: 'match_parent',
+          flexDirection: 'column',
+          paddingHorizontal: pad,
+          paddingTop: top,
+        }}
+      >
+        <FlexWidget
+          style={{
+            width: 'match_parent',
+            height: HEAD * scale,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <TextWidget
+            text={head}
+            maxLines={1}
+            style={{ fontSize: 16, fontFamily: NUMERALS, color: hex(c.onAccent) }}
+          />
+          <TextWidget text={weekday} maxLines={1} style={small} />
+        </FlexWidget>
+        <FlexWidget style={{ width: 'match_parent', height: RULE }} />
+        {line(
+          'day',
+          figureHeight,
+          // Sized in dp, whatever the text size: it is already the largest thing here.
+          <TextWidget
+            text={day}
+            maxLines={1}
+            allowFontScaling={false}
+            style={{ fontSize: figure, fontFamily: NUMERALS, color: hex(c.onAccent) }}
+          />,
+        )}
+        {line(
+          'name',
+          NAME * scale,
+          <TextWidget
+            text={b.name}
+            maxLines={1}
+            truncate="END"
+            style={{ fontSize: 14, fontWeight: '600', color: hex(c.onAccent) }}
+          />,
+        )}
+        {line('countdown', LINE * scale, <TextWidget text={countdown} maxLines={1} truncate="END" style={small} />)}
+        {age ? line('age', LINE * scale, <TextWidget text={ageText} maxLines={1} truncate="END" style={small} />) : null}
+      </FlexWidget>
+    </OverlapWidget>
+  );
+}
+
 // The leaf, either as the whole widget or, with `card`, as a square card on it.
 function Leaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; card?: boolean }) {
+  if (b.important) return <RedLeaf b={b} c={c} size={size} card={card} />;
+
   const today = b.daysAway === 0;
-  const red = b.important ?? false;
   // The figure follows the smaller side, so a tall or wide widget does not
   // blow it up; the print stays one compact block, centred in the leaf.
   const side = Math.min(size.height, size.width);
   const figure = Math.max(36, Math.min(64, Math.round(side * (card ? 0.32 : 0.34))));
-  const muted = red ? c.onAccentMuted : c.muted;
 
   const paper = {
     ...(card ? size : { width: 'match_parent' as const, height: 'match_parent' as const }),
-    backgroundColor: hex(red ? c.accentFill : card ? c.bg : c.surface),
+    backgroundColor: hex(card ? c.bg : c.surface),
     borderRadius: card ? CARD_CORNER : CORNER,
   };
   const column = {
@@ -78,28 +238,28 @@ function Leaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; card?
       <TextWidget
         text={monthName(b.date)}
         maxLines={1}
-        style={{ fontSize: 16, fontFamily: NUMERALS, color: hex(red ? c.onAccent : c.accent) }}
+        style={{ fontSize: 16, fontFamily: NUMERALS, color: hex(c.accent) }}
       />
-      <TextWidget text={weekdayName(b.date)} maxLines={1} style={{ fontSize: 12, color: hex(muted) }} />
+      <TextWidget text={weekdayName(b.date)} maxLines={1} style={{ fontSize: 12, color: hex(c.muted) }} />
     </FlexWidget>,
     <TextWidget
       key="day"
       text={String(b.date.getDate())}
-      style={{ fontSize: figure, fontFamily: NUMERALS, color: hex(red ? c.onAccent : today ? c.accent : c.text) }}
+      style={{ fontSize: figure, fontFamily: NUMERALS, color: hex(today ? c.accent : c.text) }}
     />,
     <TextWidget
       key="name"
       text={b.name}
       maxLines={1}
       truncate="END"
-      style={{ fontSize: 14, fontWeight: '600', color: hex(red ? c.onAccent : c.text) }}
+      style={{ fontSize: 14, fontWeight: '600', color: hex(c.text) }}
     />,
     <TextWidget
       key="countdown"
       text={daysLongLabel(b.daysAway)}
       maxLines={1}
       truncate="END"
-      style={{ fontSize: 12, color: hex(red ? c.onAccentMuted : today ? c.accent : c.muted) }}
+      style={{ fontSize: 12, color: hex(today ? c.accent : c.muted) }}
     />,
     // The first line to go when the card is too short for all of them.
     ...(b.turningAge && (!card || size.height >= 140)
@@ -109,7 +269,7 @@ function Leaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; card?
             text={i18n.t('turns_age', { age: b.turningAge })}
             maxLines={1}
             truncate="END"
-            style={{ fontSize: 12, color: hex(muted) }}
+            style={{ fontSize: 12, color: hex(c.muted) }}
           />,
         ]
       : []),
@@ -117,16 +277,14 @@ function Leaf({ b, c, size, card }: { b: Upcoming; c: Palette; size: Size; card?
 
   const width = Math.round(size.width);
   const height = Math.round(size.height);
-  // The same paper confetti as the app's leaf: on the day, and always on a red
-  // page.
-  if (!(today || red) || width <= 0 || height <= 0) {
+  // On the day, the same paper confetti as the app's leaf.
+  if (!today || width <= 0 || height <= 0) {
     return <FlexWidget style={{ ...paper, ...column }}>{print}</FlexWidget>;
   }
-  const pieces = red ? confettiPieces(b.id, today ? 22 : 14, RED_PAGE_AREA) : confettiPieces(b.id, 18);
 
   return (
     <OverlapWidget style={{ ...paper, overflow: 'hidden' }}>
-      <SvgWidget svg={confettiSvg(pieces, c, width, height, red)} style={{ width, height }} />
+      <SvgWidget svg={confettiSvg(confettiPieces(b.id, 18), c, width, height)} style={{ width, height }} />
       <FlexWidget style={{ width: 'match_parent', height: 'match_parent', ...column }}>{print}</FlexWidget>
     </OverlapWidget>
   );

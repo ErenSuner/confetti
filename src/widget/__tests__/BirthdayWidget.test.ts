@@ -74,6 +74,33 @@ describe('BirthdayWidget', () => {
     expect(has({ important: true })).toBe(true);
   });
 
+  it('rounds the card in step with the widget around it', () => {
+    const item = { id: '1', name: 'Ada', date: new Date(2026, 7, 3), daysAway: 5, turningAge: 36 };
+    type Node = { props: { borderRadius?: { topLeft: number }; padding?: { left: number } }; children?: Node[] };
+    for (const important of [true, false]) {
+      const list = [{ ...item, important }, { ...item, id: '2', important }];
+      const root = buildWidgetTree(renderBirthdayWidget(list, { width: 360, height: 170 }).light) as unknown as Node;
+      const outer = root.props.borderRadius!.topLeft;
+      // More than launchers cut away themselves: 28 on Android, 24 / 0.83 on Samsung.
+      expect(outer).toBeGreaterThan(28.8);
+      expect(root.children![0].props.borderRadius!.topLeft).toBe(outer - 10);
+    }
+  });
+
+  it('prints the black details on the red leaf only, down to the smallest sizes', () => {
+    const ink = light.onAccentInk;
+    for (const [width, height] of [[110, 110], [110, 220], [187, 208], [250, 110], [360, 170], [420, 220]]) {
+      const drawn = (important: boolean) => {
+        const item = { id: '1', name: 'A very long name indeed', date: new Date(2027, 7, 31), daysAway: 5, turningAge: 36, important };
+        const list = [item, { ...item, id: '2', important: false }];
+        return JSON.stringify(buildWidgetTree(renderBirthdayWidget(list, { width, height }).light));
+      };
+      expect(drawn(true)).toContain(ink);
+      expect(drawn(true)).not.toMatch(/NaN|Infinity|width=\\"-|height=\\"-/);
+      expect(drawn(false)).not.toContain('<svg');
+    }
+  });
+
   it('renders upcoming birthdays across all 7 supported languages', async () => {
     const items = [
       { id: '1', name: 'Ada', date: new Date(2026, 7, 3), daysAway: 0, turningAge: 36 },

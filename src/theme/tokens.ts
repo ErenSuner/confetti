@@ -35,9 +35,10 @@ export type Palette = {
   onAccent: string;
   /** Secondary print on `accentFill`. */
   onAccentMuted: string;
-  /** Paper confetti on `accentFill`, beside `onAccent`: a lighter and a deeper red. */
+  /** The fine black print on `accentFill`: holes, rules, the dots of the month. */
+  onAccentInk: string;
+  /** The lighter red of paper confetti on `accentFill`. */
   confettiSoft: string;
-  confettiDeep: string;
 
   /** The heaviest surface: primary buttons, the add button, notices. */
   inverse: string;
@@ -66,8 +67,8 @@ export const light: Palette = {
   accentFill: '#CF2C29',
   onAccent: '#FFFFFF',
   onAccentMuted: '#FFEBEA',
+  onAccentInk: '#1D1D20',
   confettiSoft: '#FF9F99',
-  confettiDeep: '#8F1512',
 
   inverse: '#1D1D20',
   onInverse: '#FFFFFF',
@@ -95,8 +96,8 @@ export const dark: Palette = {
   accentFill: '#C9302C',
   onAccent: '#FFFFFF',
   onAccentMuted: '#FFEBEA',
+  onAccentInk: '#1D1D20',
   confettiSoft: '#FF9F99',
-  confettiDeep: '#7D1210',
 
   inverse: '#F2F2F3',
   onInverse: '#141416',

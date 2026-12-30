@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
@@ -9,10 +9,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
-import { confettiPieces, inkColor, pieceBox, type ConfettiArea, type ConfettiPiece } from '@/theme/confetti';
+import { confettiPieces, inkColor, pieceBox, scatterConfetti, type ConfettiPiece, type Rect } from '@/theme/confetti';
 
 // A few pieces of paper confetti, behind a leaf on the day itself and on an
-// important birthday's red page (`onAccent`). They drift
+// important birthday's red page (`avoid`). They drift
 // down onto the page once, when it appears, and then stay where they landed.
 // With reduced motion on they are simply there.
 
@@ -72,18 +72,20 @@ function Piece({
 
 export function Confetti({
   seed,
-  onAccent,
   count,
-  area,
+  avoid,
 }: {
   seed: string;
-  onAccent?: boolean;
   count?: number;
-  area?: ConfettiArea;
+  /** For a red page: scatter all over it in white and black, clear of these places. */
+  avoid?: Rect[];
 }) {
   const still = useReducedMotion();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [pieces] = useState(() => confettiPieces(seed, count, area));
+  const pieces = useMemo(
+    () => (!size ? [] : avoid ? scatterConfetti(seed, count ?? 22, size, avoid) : confettiPieces(seed, count)),
+    [seed, count, size, avoid],
+  );
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -94,7 +96,7 @@ export function Confetti({
     <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onLayout}>
       {size
         ? pieces.map((p, i) => (
-            <Piece key={i} p={p} width={size.width} height={size.height} still={still} onAccent={onAccent} />
+            <Piece key={i} p={p} width={size.width} height={size.height} still={still} onAccent={!!avoid} />
           ))
         : null}
     </View>
