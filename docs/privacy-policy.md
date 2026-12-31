@@ -46,7 +46,8 @@ We cannot see, recover or delete your data, because we never have it.
 - **Calendar**: asked for only when you choose "Add to phone calendar" in
   settings. The app writes your birthdays as yearly all-day events into your
   phone's calendar and keeps their event IDs locally so it can update or remove
-  only the events it added. It does not read or modify your other calendar
+  only the events it added. If that calendar syncs with an account, such as
+  Google, its provider syncs these events like any others. It does not read or modify your other calendar
   events. Optional. Denying it disables that one feature.
 
 Those are the only permissions the app asks for.
