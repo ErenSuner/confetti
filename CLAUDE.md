@@ -27,10 +27,9 @@ before touching anything. They are not optional background.
 **Birthleaf**: a private mobile app that remembers birthdays. Add a name and a
 date, get told before the day arrives. That is the whole product.
 
-It was called Kindred until version 3.3.0. The package id
-(`com.erensuner.kindred`), slug, scheme, repository, storage keys and the
-`kindred-backup` format keep the old name on purpose: changing them would orphan
-people's lists, backups and installs.
+It was called Kindred before its first release on Google Play. Backups made then
+(`"format": "kindred-backup"`) still restore, and `calendarExport.ts` still knows
+a calendar of that name.
 
 **Everything lives on the phone.** No account, no server, no database, no
 analytics, no crash reporting, no third-party service of any kind. The app must
@@ -48,7 +47,7 @@ product decision, not a refactor: raise it first.
 - **expo-router**: file-based routing, typed routes enabled, React Compiler on
   (see `app.json` `experiments`).
 - **AsyncStorage**: the only store. One JSON document under
-  `kindred.birthdays.v1` (`localStorage` on web).
+  `birthleaf.birthdays.v1` (`localStorage` on web).
 - **expo-notifications**: local reminders only, no push.
 - **expo-calendar**: writes the list into the phone's calendar on request.
 - **react-native-android-widget**: the Android home screen widget. Its

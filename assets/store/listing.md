@@ -86,7 +86,7 @@ Light and dark themes. 10 languages: English, Turkish, German, Spanish, French, 
 
 - Category: Lifestyle
 - Contact email: erenn.suner@gmail.com
-- Privacy policy: https://erensuner.github.io/kindred/privacy-policy.html
+- Privacy policy: https://erensuner.github.io/birthleaf/privacy-policy.html
 - Icon: `play-icon-512.png`
 - Feature graphic: `feature-graphic.png` (source: `feature-graphic.html`)
 - Phone screenshots: `screenshots/`, four in Turkish and four in English, made with invented names

@@ -10,6 +10,11 @@ const rows: StoredBirthday[] = [
 ];
 
 describe('serializeBackup / parseBackup', () => {
+  it('still reads a backup made when the app was called Kindred', () => {
+    const old = '{"format":"kindred-backup","version":1,"birthdays":[{"name":"Ada","date":"1990-08-03","importance":"high"}]}';
+    expect(parseBackup(old)).toEqual([expect.objectContaining({ name: 'Ada', date: '1990-08-03', importance: 'high' })]);
+  });
+
   it('round-trips names, dates and importance', () => {
     const text = serializeBackup(rows, new Date('2026-12-16T10:00:00Z'));
     expect(parseBackup(text)).toEqual([

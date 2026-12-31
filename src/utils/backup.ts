@@ -21,7 +21,7 @@ import { parseOptionalTimeOfDay, serializeTimeOfDay } from '@/utils/reminderTime
 // back in to restore. Text rather than a file so it needs no file access and
 // survives any app it is pasted through.
 
-export const BACKUP_FORMAT = 'kindred-backup';
+export const BACKUP_FORMAT = 'birthleaf-backup';
 
 // `early` is how early the first reminder comes. It is always written for
 // important birthdays, and for the others only when it is not the usual three

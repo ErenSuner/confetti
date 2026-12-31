@@ -11,7 +11,7 @@ import { parseOptionalTimeOfDay, serializeTimeOfDay } from '@/utils/reminderTime
 // The row shape is the one the old `simple_birthdays` table had — id, name,
 // date, nudges — so rows carried over from that version need no conversion.
 
-export const STORE_KEY = 'kindred.birthdays.v1';
+export const STORE_KEY = 'birthleaf.birthdays.v1';
 
 // Where the old, server-backed version kept its offline copy of the table,
 // one key per account. Read once, on the first launch after the update, so the

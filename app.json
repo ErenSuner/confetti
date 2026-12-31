@@ -1,20 +1,20 @@
 {
   "expo": {
     "name": "Birthleaf",
-    "slug": "kindred",
+    "slug": "birthleaf",
     "version": "3.3.0",
     "sdkVersion": "54.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "kindred",
+    "scheme": "birthleaf",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.erensuner.kindred",
+      "bundleIdentifier": "com.erensuner.birthleaf",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.erensuner.kindred",
-      "versionCode": 9,
+      "package": "com.erensuner.birthleaf",
+      "versionCode": 10,
       "adaptiveIcon": {
         "backgroundColor": "#1D1D20",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -104,11 +104,12 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
+    "owner": "erensuner",
     "extra": {
+      "router": {},
       "eas": {
-        "projectId": "9e6ae4ac-ec8b-48b1-aba3-0fe9a9220662"
+        "projectId": "fae594a9-c921-4bda-b5cd-61878dd68fbb"
       }
-    },
-    "owner": "erensuner"
+    }
   }
 }
