@@ -12,7 +12,8 @@ permission changes.
 Why: Google counts data as collected when the app sends it off the device. The
 list lives in AsyncStorage on the phone; the app has no server and makes no
 network requests of its own. Contacts are read on the device and never sent. A
-backup leaves the phone only when the user shares it themselves. Android's own
+backup leaves the phone only when the user shares it themselves. Events the user
+adds to their calendar are synced by that calendar's own account, if it has one. Android's own
 backup is run by the system into the user's Google account.
 
 `INTERNET` is in the manifest because React Native adds it.
@@ -38,8 +39,9 @@ would have to know which of them have a birthday saved. The app works fully
 without the permission.
 
 **READ_CALENDAR, WRITE_CALENDAR**: The user taps "Add to phone calendar" in
-settings to copy their list into a separate calendar named Kindred. Read access
-is needed to find that calendar again, to update or remove it.
+settings to copy their list into the phone's calendar as yearly all-day events.
+Read access is needed to find a calendar to write to and the events added
+earlier, to update or remove them.
 
 **SCHEDULE_EXACT_ALARM**: Birthday reminders arrive at a minute the user chose,
 such as 00:00 as the birthday begins. The user grants it in system settings;

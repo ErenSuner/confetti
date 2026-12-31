@@ -99,10 +99,11 @@ the operating system's own backup (allowBackup), so with "Back up to Google" on,
 the list comes back on a new phone set up with the same account. The app adds
 no backup of its own: a copy kept on the same phone would be lost with it.
 
-**Phone calendar**: on request, the list is written into a calendar of the
-app's own, named Kindred, on the phone: one all-day event per birthday,
-repeating yearly, with no alarms (the app already reminds). Exporting again
-replaces that calendar whole; removing it takes away exactly what was added.
+**Phone calendar**: on request, the list is written into the phone's calendar:
+one all-day event per birthday, repeating yearly, with no alarms (the app already
+reminds). It goes into the main calendar the phone has, which may be one that
+syncs, such as Google's; only a phone without any gets one named Kindred.
+Exporting again replaces the events; removing takes away exactly what was added.
 
 **Home screen widget** (Android): the next birthday as a small calendar leaf.
 When the widget is wide enough, the leaf is a square card with the next few

@@ -98,7 +98,15 @@ function NextLeaf({ birthday, onPress }: { birthday: SimpleBirthday; onPress: ()
         {reminder ? (
           <View style={styles.leafReminder}>
             <Icon name="notifications-outline" size={14} color={faint} />
-            <Txt variant="footnote" color={faint}>
+            {/* One line whatever the language: a long date is set a little smaller. */}
+            <Txt
+              variant="footnote"
+              color={faint}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              style={styles.leafReminderText}
+            >
               {t('next_reminder', { when: formatReminderMoment(reminder) })}
             </Txt>
           </View>
@@ -356,6 +364,7 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 16, padding: 0 },
   leafMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, rowGap: 2 },
+  leafReminderText: { flexShrink: 1 },
   leafReminder: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
   noResults: { textAlign: 'center', paddingTop: spacing.xxl },
   emptyActions: { marginTop: spacing.lg, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
