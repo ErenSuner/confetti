@@ -31,7 +31,7 @@ alma ve kullanıcılar arası iletişim yoktur.
 | Alan | Değer |
 |---|---|
 | Paket adı | `com.erensuner.confetti` |
-| Sürüm | 3.3.0, sürüm kodu 11 |
+| Sürüm | 3.3.0, sürüm kodu 12 |
 | Mağazada görünecek e-posta | erenn.suner@gmail.com |
 | Hedef SDK / en düşük SDK | 36 / 24 (Android 7.0) |
 | Tür | Uygulama, ücretsiz |
@@ -60,7 +60,7 @@ taşıyor; mağazaya hiçbir yerde "Kindred" yazma. Yüklenecek dosyalar:
 | Öne çıkan görsel, 1024x500 | `C:\dev\kindred\assets\store\feature-graphic.png` | Hazır |
 | Türkçe ekran görüntüleri, 4 adet | `C:\dev\kindred\assets\store\screenshots\tr-1` … `tr-4` | Hazır |
 | İngilizce ekran görüntüleri, 4 adet | `C:\dev\kindred\assets\store\screenshots\en-1` … `en-4` | Hazır |
-| Uygulama paketi | `C:\dev\kindred\dist\confetti-3.3.0-11.aab` | Hazır |
+| Uygulama paketi | `C:\dev\kindred\dist\confetti-3.3.0-12.aab` | Hazır |
 
 Dosyayı kendin seçemiyorsan yükleme penceresini aç ve kullanıcıdan yukarıdaki
 dosyayı seçmesini iste.

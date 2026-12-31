@@ -14,9 +14,9 @@
     },
     "android": {
       "package": "com.erensuner.confetti",
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
-        "backgroundColor": "#1D1D20",
+        "backgroundColor": "#0E0F11",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
