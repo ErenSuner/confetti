@@ -31,7 +31,8 @@ alma ve kullanıcılar arası iletişim yoktur.
 | Alan | Değer |
 |---|---|
 | Paket adı | `com.erensuner.kindred` |
-| Sürüm | 3.3.0 |
+| Sürüm | 3.3.0, sürüm kodu 8 |
+| Mağazada görünecek e-posta | erenn.suner@gmail.com |
 | Hedef SDK / en düşük SDK | 36 / 24 (Android 7.0) |
 | Tür | Uygulama, ücretsiz |
 | Kategori | Yaşam tarzı (Lifestyle) |
@@ -56,31 +57,23 @@ Bilgisayardaki kopya: `C:\dev\kindred`. Yüklenecek dosyalar:
 |---|---|---|
 | Uygulama simgesi, 512x512 | `C:\dev\kindred\assets\store\play-icon-512.png` | Hazır |
 | Öne çıkan görsel, 1024x500 | `C:\dev\kindred\assets\store\feature-graphic.png` | Hazır |
-| Telefon ekran görüntüleri | Kullanıcı verecek | **Eksik** |
-| Uygulama paketi (`.aab`) | Kullanıcı verecek | **Eksik** |
+| Türkçe ekran görüntüleri, 4 adet | `C:\dev\kindred\assets\store\screenshots\tr-1` … `tr-4` | Hazır |
+| İngilizce ekran görüntüleri, 4 adet | `C:\dev\kindred\assets\store\screenshots\en-1` … `en-4` | Hazır |
+| Uygulama paketi | `C:\dev\kindred\dist\kindred-3.3.0-8.aab` | Hazır |
 
 Dosyayı kendin seçemiyorsan yükleme penceresini aç ve kullanıcıdan yukarıdaki
 dosyayı seçmesini iste.
 
 ## Eksikler
 
-Başlamadan önce kullanıcıya bunları sor. İlk ikisi yoksa formları ve metinleri
-doldurabilirsin, ama sürüm yüklenemez veya mağaza sayfası tamamlanmaz.
+Yalnızca test kullanıcıları eksik; bunlar sonradan eklenebilir. Mağaza sayfası,
+formlar ve dahili test onlar olmadan hazırlanabilir.
 
-1. **AAB paketi.** Henüz alınmadı. Proje klasöründe `npm run build:production`
-   ile alınır, bitince Expo'nun verdiği bağlantıdan `.aab` indirilir. Eski
-   `.apk` dosyalarını yükleme.
-2. **En az 2 telefon ekran görüntüsü.** Uydurma isimlerle çekilmeli; gerçek
-   kişilerin adı görünen bir görüntüyü yükleme.
-3. **İletişim e-postası.** Mağazada herkese görünür. Hangisi olacağını kullanıcı
-   söyler.
-4. **Geliştirici hesabı.** Açık ve doğrulanmış mı? Kişisel mi, kurumsal mı? Hangi
-   tarihte açıldı?
-5. **Test kullanıcıları.** Dahili test için en az kullanıcının kendi adresi,
-   kapalı test gerekiyorsa en az 12 kişi.
-6. **Telefonda son denemeler.** "Telefon takvimine aktar", "Rehberden doğum
-   günlerini al" ve gerçek bir 00:00 bildirimi son sürümde denenmedi. Bunlar
-   dahili testi engellemez, üretimden önce bitmeli.
+- Geliştirici hesabı var. Kişisel mi kurumsal mı ve hangi tarihte açıldığını
+  Play Console'dan veya kullanıcıdan öğren; 5. adım buna bağlı.
+- Dahili test listesine kullanıcının kendi adresini eklemeden önce sor.
+- Kullanıcının telefonunda üretimden önce denenecekler: "Telefon takvimine
+  aktar", "Rehberden doğum günlerini al" ve gerçek bir 00:00 bildirimi.
 
 ## Adımlar
 
@@ -94,7 +87,8 @@ açma, onunla devam et.
 
 Metinleri `listing.md` dosyasından olduğu gibi al. Türkçeyi doldur, sonra
 İngilizce (en-US) çevirisini ekle. Simgeyi, öne çıkan görseli ve ekran
-görüntülerini yükle. Kategori: Yaşam tarzı.
+görüntülerini yükle: `tr-` olanlar Türkçe sayfaya, `en-` olanlar İngilizceye,
+numara sırasıyla. Kategori: Yaşam tarzı.
 
 ### 3. Uygulama içeriği
 
