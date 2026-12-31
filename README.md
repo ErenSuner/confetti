@@ -1,4 +1,4 @@
-# Birthleaf
+# Confetti
 
 A private mobile app that remembers birthdays. You add a name and a date; it
 tells you before the day arrives. That is the whole product.
@@ -45,7 +45,7 @@ npx eslint src --ext .ts,.tsx
 
 ## Your data
 
-The list is one JSON document in AsyncStorage under `birthleaf.birthdays.v1`
+The list is one JSON document in AsyncStorage under `confetti.birthdays.v1`
 (`localStorage` on web). Uninstalling the app deletes it.
 
 **Back it up.** Settings → Data → Share backup sends the whole list as text

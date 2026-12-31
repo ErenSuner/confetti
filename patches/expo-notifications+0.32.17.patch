@@ -17,9 +17,9 @@ index 610d303..5f53858 100644
      )
  
 -    if (notificationContent.containsImage()) {
-+    // Birthleaf: reminders for important birthdays carry a picture of their own.
++    // Confetti: reminders for important birthdays carry a picture of their own.
 +    val importantPicture = if (content.body?.optBoolean("important") == true) {
-+      ContextCompat.getDrawable(context, R.drawable.birthleaf_important)?.toBitmap(192, 192)
++      ContextCompat.getDrawable(context, R.drawable.confetti_important)?.toBitmap(192, 192)
 +    } else {
 +      null
 +    }
@@ -52,7 +52,7 @@ index 6f2bb38..e07e6f4 100644
    override fun definition() = ModuleDefinition {
      Name("ExpoNotificationPermissionsModule")
  
-+    // Birthleaf: Android's "Alarms & reminders" access, read by src/utils/exactAlarm.ts.
++    // Confetti: Android's "Alarms & reminders" access, read by src/utils/exactAlarm.ts.
 +    Function("canScheduleExactAlarms") {
 +      Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
 +        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
@@ -92,11 +92,11 @@ index 6f2bb38..e07e6f4 100644
      AsyncFunction("getPermissionsAsync") { promise: Promise ->
        if (context.applicationContext.applicationInfo.targetSdkVersion >= 33 && Build.VERSION.SDK_INT >= 33) {
          getPermissionsWithPromiseImplApi33(promise)
-diff --git a/node_modules/expo-notifications/android/src/main/res/drawable/birthleaf_important.xml b/node_modules/expo-notifications/android/src/main/res/drawable/birthleaf_important.xml
+diff --git a/node_modules/expo-notifications/android/src/main/res/drawable/confetti_important.xml b/node_modules/expo-notifications/android/src/main/res/drawable/confetti_important.xml
 new file mode 100644
 index 0000000..282a230
 --- /dev/null
-+++ b/node_modules/expo-notifications/android/src/main/res/drawable/birthleaf_important.xml
++++ b/node_modules/expo-notifications/android/src/main/res/drawable/confetti_important.xml
 @@ -0,0 +1,20 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!-- A calendar leaf with a solid red head and a star on the day. -->

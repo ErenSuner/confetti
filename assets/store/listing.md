@@ -6,7 +6,7 @@ Limits: name 30 characters, short description 80, full description 4000.
 
 **Uygulama adı**
 
-Birthleaf: Doğum Günü Takvimi
+Confetti: Doğum Günü Takvimi
 
 **Kısa açıklama**
 
@@ -14,7 +14,7 @@ Doğum günü hatırlatıcı ve widget. Hesap yok, reklam yok, her şey telefonu
 
 **Tam açıklama**
 
-Birthleaf sade bir doğum günü hatırlatma uygulaması: doğum günlerini senin yerine aklında tutar. Bir isim ve bir tarih ekle, gün gelmeden haberin olsun. Hepsi bu.
+Confetti sade bir doğum günü hatırlatma uygulaması: doğum günlerini senin yerine aklında tutar. Bir isim ve bir tarih ekle, gün gelmeden haberin olsun. Hepsi bu.
 
 Hatırlatmalar
 • İlk hatırlatmayı seç: gününde, 1 veya 3 gün, 1, 2 veya 3 hafta ya da 1 ay önce.
@@ -46,7 +46,7 @@ Açık ve koyu tema. 10 dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransı
 
 **App name**
 
-Birthleaf: Birthday Reminder
+Confetti: Birthday Reminder
 
 **Short description**
 
@@ -54,7 +54,7 @@ Birthday reminder and widget. No account, no ads. It all stays on your phone.
 
 **Full description**
 
-Birthleaf is a simple birthday reminder: it remembers birthdays so you don't have to. Add a name and a date, and get told before the day arrives. That is the whole app.
+Confetti is a simple birthday reminder: it remembers birthdays so you don't have to. Add a name and a date, and get told before the day arrives. That is the whole app.
 
 Reminders
 • Choose the first reminder: on the day, 1 or 3 days, 1, 2 or 3 weeks, or a month before.
@@ -86,7 +86,7 @@ Light and dark themes. 10 languages: English, Turkish, German, Spanish, French, 
 
 - Category: Lifestyle
 - Contact email: erenn.suner@gmail.com
-- Privacy policy: https://erensuner.github.io/birthleaf/privacy-policy.html
+- Privacy policy: https://erensuner.github.io/confetti/privacy-policy.html
 - Icon: `play-icon-512.png`
 - Feature graphic: `feature-graphic.png` (source: `feature-graphic.html`)
 - Phone screenshots: `screenshots/`, four in Turkish and four in English, made with invented names

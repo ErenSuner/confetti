@@ -1,11 +1,11 @@
-# Görev: Birthleaf'i Google Play Console'a ekle
+# Görev: Confetti'yi Google Play Console'a ekle
 
 Bu yazı, tarayıcıda çalışan Claude'a verilmek için hazırlandı. Son güncelleme:
 31 Aralık 2026.
 
 ## Görevin
 
-Google Play Console'da Birthleaf uygulamasını oluştur, mağaza sayfasını ve
+Google Play Console'da Confetti uygulamasını oluştur, mağaza sayfasını ve
 "Uygulama içeriği" formlarını doldur, paketi önce **dahili teste** yükle. Üretime
 (herkese açık yayına) gönderme.
 
@@ -22,7 +22,7 @@ Google Play Console'da Birthleaf uygulamasını oluştur, mağaza sayfasını ve
 
 ## Uygulama hakkında
 
-Birthleaf doğum günlerini hatırlatır: isim ve tarih eklenir, gün gelmeden bildirim
+Confetti doğum günlerini hatırlatır: isim ve tarih eklenir, gün gelmeden bildirim
 gelir. Android ana ekran widget'ı vardır. Bu bir oyun değil, uygulamadır.
 
 Her şey telefonda kalır. Hesap, giriş, sunucu, reklam, analiz, uygulama içi satın
@@ -30,14 +30,14 @@ alma ve kullanıcılar arası iletişim yoktur.
 
 | Alan | Değer |
 |---|---|
-| Paket adı | `com.erensuner.birthleaf` |
-| Sürüm | 3.3.0, sürüm kodu 10 |
+| Paket adı | `com.erensuner.confetti` |
+| Sürüm | 3.3.0, sürüm kodu 11 |
 | Mağazada görünecek e-posta | erenn.suner@gmail.com |
 | Hedef SDK / en düşük SDK | 36 / 24 (Android 7.0) |
 | Tür | Uygulama, ücretsiz |
 | Kategori | Yaşam tarzı (Lifestyle) |
 | Varsayılan dil | Türkçe (tr-TR); ikinci dil İngilizce (en-US) |
-| Gizlilik politikası | https://erensuner.github.io/birthleaf/privacy-policy.html |
+| Gizlilik politikası | https://erensuner.github.io/confetti/privacy-policy.html |
 
 ## Projeye nasıl ulaşırsın
 
@@ -46,10 +46,10 @@ eski koddur, oraya bakma.
 
 | Ne | Adres |
 |---|---|
-| Depo | https://github.com/ErenSuner/birthleaf/tree/redesign |
-| Mağaza klasörü | https://github.com/ErenSuner/birthleaf/tree/redesign/assets/store |
-| Ad, kısa ve tam açıklama (TR, EN) | https://raw.githubusercontent.com/ErenSuner/birthleaf/redesign/assets/store/listing.md |
-| Form cevapları ve izin gerekçeleri (EN) | https://raw.githubusercontent.com/ErenSuner/birthleaf/redesign/assets/store/data-safety.md |
+| Depo | https://github.com/ErenSuner/confetti/tree/redesign |
+| Mağaza klasörü | https://github.com/ErenSuner/confetti/tree/redesign/assets/store |
+| Ad, kısa ve tam açıklama (TR, EN) | https://raw.githubusercontent.com/ErenSuner/confetti/redesign/assets/store/listing.md |
+| Form cevapları ve izin gerekçeleri (EN) | https://raw.githubusercontent.com/ErenSuner/confetti/redesign/assets/store/data-safety.md |
 
 Bilgisayardaki kopya `C:\dev\kindred` klasöründe. Klasör uygulamanın eski adını
 taşıyor; mağazaya hiçbir yerde "Kindred" yazma. Yüklenecek dosyalar:
@@ -60,7 +60,7 @@ taşıyor; mağazaya hiçbir yerde "Kindred" yazma. Yüklenecek dosyalar:
 | Öne çıkan görsel, 1024x500 | `C:\dev\kindred\assets\store\feature-graphic.png` | Hazır |
 | Türkçe ekran görüntüleri, 4 adet | `C:\dev\kindred\assets\store\screenshots\tr-1` … `tr-4` | Hazır |
 | İngilizce ekran görüntüleri, 4 adet | `C:\dev\kindred\assets\store\screenshots\en-1` … `en-4` | Hazır |
-| Uygulama paketi | `C:\dev\kindred\dist\birthleaf-3.3.0-10.aab` | Hazır |
+| Uygulama paketi | `C:\dev\kindred\dist\confetti-3.3.0-11.aab` | Hazır |
 
 Dosyayı kendin seçemiyorsan yükleme penceresini aç ve kullanıcıdan yukarıdaki
 dosyayı seçmesini iste.
@@ -80,9 +80,9 @@ formlar ve dahili test onlar olmadan hazırlanabilir.
 
 ### 1. Uygulamayı oluştur
 
-Play Console'da Kindred adında bir uygulama varsa ona dokunma, kullanıcıya bildir.
+Play Console'da Kindred veya Birthleaf adında bir uygulama varsa ona dokunma, kullanıcıya bildir.
 
-Ad: `Birthleaf: Doğum Günü Takvimi`. Varsayılan dil Türkçe, tür uygulama, ücretsiz.
+Ad: `Confetti: Doğum Günü Takvimi`. Varsayılan dil Türkçe, tür uygulama, ücretsiz.
 Beyan kutuları için kullanıcıdan onay al. Uygulama listede zaten varsa yenisini
 açma, onunla devam et.
 
@@ -127,8 +127,8 @@ Google'ın önerdiği seçenekte kal ve kullanıcıya bildir. `.aab` dosyasını
 
 Sürüm notu:
 
-- tr-TR: `Birthleaf'in ilk sürümü: doğum günü hatırlatmaları, ana ekran widget'ı ve önemli günler için kırmızı takvim yaprağı.`
-- en-US: `The first release of Birthleaf: birthday reminders, a home screen widget, and a red calendar page for important birthdays.`
+- tr-TR: `Confetti'nin ilk sürümü: doğum günü hatırlatmaları, ana ekran widget'ı ve önemli günler için kırmızı takvim yaprağı.`
+- en-US: `The first release of Confetti: birthday reminders, a home screen widget, and a red calendar page for important birthdays.`
 
 Hata ve uyarıları kullanıcıya aynen aktar. Sürümü teste açmadan önce sor.
 

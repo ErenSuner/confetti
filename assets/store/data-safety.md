@@ -22,7 +22,7 @@ backup is run by the system into the user's Google account.
 
 | Section | Answer |
 |---|---|
-| Privacy policy | https://erensuner.github.io/birthleaf/privacy-policy.html |
+| Privacy policy | https://erensuner.github.io/confetti/privacy-policy.html |
 | Ads | No ads |
 | App access | All functionality is available without special access |
 | Target audience | 13 and over (the policy says the app is not directed at children under 13) |

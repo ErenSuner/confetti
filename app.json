@@ -1,20 +1,20 @@
 {
   "expo": {
-    "name": "Birthleaf",
-    "slug": "birthleaf",
+    "name": "Confetti",
+    "slug": "confetti",
     "version": "3.3.0",
     "sdkVersion": "54.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "birthleaf",
+    "scheme": "confetti",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.erensuner.birthleaf",
+      "bundleIdentifier": "com.erensuner.confetti",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.erensuner.birthleaf",
-      "versionCode": 10,
+      "package": "com.erensuner.confetti",
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#1D1D20",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -66,13 +66,13 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Birthleaf adds your birthdays to your calendar when you ask it to."
+          "calendarPermission": "Confetti adds your birthdays to your calendar when you ask it to."
         }
       ],
       [
         "expo-contacts",
         {
-          "contactsPermission": "Birthleaf imports birthdays from your contacts on this phone when you ask it to."
+          "contactsPermission": "Confetti imports birthdays from your contacts on this phone when you ask it to."
         }
       ],
       [
@@ -84,7 +84,7 @@
           "widgets": [
             {
               "name": "NextBirthday",
-              "label": "Birthleaf",
+              "label": "Confetti",
               "description": "The next birthday, as a calendar leaf",
               "previewImage": "./assets/images/widget-preview.png",
               "minWidth": "110dp",
@@ -108,7 +108,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "fae594a9-c921-4bda-b5cd-61878dd68fbb"
+        "projectId": "1f79a5a5-9dfa-418e-aed2-2dea1b1283fd"
       }
     }
   }

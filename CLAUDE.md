@@ -24,12 +24,12 @@ before touching anything. They are not optional background.
 
 ## What this app is
 
-**Birthleaf**: a private mobile app that remembers birthdays. Add a name and a
+**Confetti**: a private mobile app that remembers birthdays. Add a name and a
 date, get told before the day arrives. That is the whole product.
 
-It was called Kindred before its first release on Google Play. Backups made then
-(`"format": "kindred-backup"`) still restore, and `calendarExport.ts` still knows
-a calendar of that name.
+It was called Kindred, and for a day Birthleaf, before its first release on
+Google Play. Backups made then (`"format": "kindred-backup"`) still restore, and
+`calendarExport.ts` still knows a calendar named Kindred.
 
 **Everything lives on the phone.** No account, no server, no database, no
 analytics, no crash reporting, no third-party service of any kind. The app must
@@ -47,7 +47,7 @@ product decision, not a refactor: raise it first.
 - **expo-router**: file-based routing, typed routes enabled, React Compiler on
   (see `app.json` `experiments`).
 - **AsyncStorage**: the only store. One JSON document under
-  `birthleaf.birthdays.v1` (`localStorage` on web).
+  `confetti.birthdays.v1` (`localStorage` on web).
 - **expo-notifications**: local reminders only, no push.
 - **expo-calendar**: writes the list into the phone's calendar on request.
 - **react-native-android-widget**: the Android home screen widget. Its

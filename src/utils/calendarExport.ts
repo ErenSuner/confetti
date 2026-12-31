@@ -11,7 +11,7 @@ import i18n from '@/lib/i18n';
 // iOS CalDAV sources (Gmail, Exchange) reject creating new sub-calendars via
 // EventKit. Instead of creating a hidden calendar that never appears in the
 // user's calendar app, we write the recurring birthday events directly into the
-// phone's primary writable calendar (falling back to a local Birthleaf calendar
+// phone's primary writable calendar (falling back to a local Confetti calendar
 // only when the device has no writable calendar at all), and record the exact
 // event IDs so updating or removing touches only the app's own events.
 //
@@ -22,7 +22,7 @@ import i18n from '@/lib/i18n';
 export const CALENDAR_ID_KEY = '@calendar_export_id';
 export const CALENDAR_EXPORT_STATE_KEY = '@calendar_export_v2';
 
-const CALENDAR_TITLE = 'Birthleaf';
+const CALENDAR_TITLE = 'Confetti';
 // The app was called Kindred: calendars it made under that name are still its own.
 const OWN_CALENDAR_TITLES = [CALENDAR_TITLE, 'Kindred'];
 const CALENDAR_COLOR = '#D7312E';

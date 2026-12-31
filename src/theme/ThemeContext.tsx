@@ -31,7 +31,7 @@ export type Theme = {
   setPref: (pref: ThemePref) => void;
 };
 
-const STORAGE_KEY = 'birthleaf.themePref';
+const STORAGE_KEY = 'confetti.themePref';
 
 const ThemeContext = createContext<Theme | null>(null);
 

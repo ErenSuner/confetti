@@ -27,7 +27,7 @@ export function canScheduleExactAlarms(): boolean {
   }
 }
 
-// Opens Birthleaf's own battery page in system settings, where it can be allowed to
+// Opens Confetti's own battery page in system settings, where it can be allowed to
 // run in the background, or the app's details on a phone without such a page.
 export function openBatterySettings() {
   try {

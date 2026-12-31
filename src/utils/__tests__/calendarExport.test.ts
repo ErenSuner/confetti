@@ -88,7 +88,7 @@ describe('exportToCalendar & removeFromCalendar on Android', () => {
     Object.defineProperty(Platform, 'OS', { value: origOS, configurable: true });
   });
 
-  it.each(['Birthleaf', 'Kindred'])('does not take its own left-over calendar "%s" for the phone\'s', async (title) => {
+  it.each(['Confetti', 'Kindred'])('does not take its own left-over calendar "%s" for the phone\'s', async (title) => {
     (Calendar.getCalendarsAsync as jest.Mock).mockResolvedValue([
       {
         id: 'own-1',
@@ -103,7 +103,7 @@ describe('exportToCalendar & removeFromCalendar on Android', () => {
 
     await exportToCalendar([birthday('b1', 'Ada', '1990-08-03')]);
 
-    expect(Calendar.createCalendarAsync).toHaveBeenCalledWith(expect.objectContaining({ title: 'Birthleaf' }));
+    expect(Calendar.createCalendarAsync).toHaveBeenCalledWith(expect.objectContaining({ title: 'Confetti' }));
     expect((Calendar.createEventAsync as jest.Mock).mock.calls.at(-1)[0]).toBe('new-1');
 
     await removeFromCalendar();

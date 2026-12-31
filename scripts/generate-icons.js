@@ -1,4 +1,4 @@
-// Draws Birthleaf's icon set.
+// Draws Confetti's icon set.
 //
 // The app shipped with create-expo-app's blue Expo logo in every slot. This
 // replaces all of them with one mark, a birthday candle flame in calendar red

@@ -1,4 +1,4 @@
-// Birthleaf tokens.
+// Confetti tokens.
 //
 // The look is a page-a-day desk calendar: white leaves on a quiet grey desk,
 // black print, and one red — the red a calendar prints its special days in.

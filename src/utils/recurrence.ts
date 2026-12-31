@@ -1,6 +1,6 @@
 // How often a date comes back around.
 //
-// Birthleaf only has birthdays now, so in practice this is always YEARLY. The
+// Confetti only has birthdays now, so in practice this is always YEARLY. The
 // type survives because the occurrence arithmetic in `dates.ts` is written
 // against it — and that arithmetic is worth more than the handful of lines
 // saved by hardcoding a year into it. The other constants are exercised by

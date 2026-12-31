@@ -3,7 +3,7 @@
 Read this before changing any code. `FEATURES.md` says what to design; this says
 what the design is allowed to touch and what it must keep calling.
 
-Birthleaf does one thing: it remembers birthdays and tells you before they arrive.
+Confetti does one thing: it remembers birthdays and tells you before they arrive.
 Everything lives on the phone. There is no server, no account and no third-party
 service. The interface sits on top of a small logic layer (date arithmetic,
 notification scheduling, the on-device store, the backup format) that lives
@@ -44,7 +44,7 @@ date in a component, is how the two halves start drifting apart.
 
 ## Where the data lives
 
-One AsyncStorage key, `birthleaf.birthdays.v1` (`STORE_KEY` in
+One AsyncStorage key, `confetti.birthdays.v1` (`STORE_KEY` in
 `@/utils/birthdayStore`), holding one JSON document:
 
 ```json
@@ -65,7 +65,7 @@ means 09:00) and `@calendar_export_id` (the calendar an export made).
   other.
 - **An unreadable list is never treated as an empty one.** If the stored text
   does not parse, `loadBirthdays()` copies it to
-  `birthleaf.birthdays.v1.unreadable.<timestamp>` and throws `StoreReadError`. The
+  `confetti.birthdays.v1.unreadable.<timestamp>` and throws `StoreReadError`. The
   screen shows `loadError` with a retry, and writes stay blocked until a load
   succeeds. Writing over a list you could not read would destroy it.
 - **Rows are sanitised on read.** A row without a name or a valid `YYYY-MM-DD`
@@ -82,7 +82,7 @@ There is no sync. The user's protection against a lost phone is a text backup
 (`@/utils/backup`):
 
 - `serializeBackup(rows)` writes
-  `{ "format": "birthleaf-backup", "version": 1, "exportedAt", "birthdays": [{ name, date, importance }] }`.
+  `{ "format": "confetti-backup", "version": 1, "exportedAt", "birthdays": [{ name, date, importance }] }`.
   Ids are not exported.
 - `parseBackup(text)` accepts that document, a `{ rows }` document, or a bare
   array, including rows exported from the old `simple_birthdays` table (with

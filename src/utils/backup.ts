@@ -21,7 +21,7 @@ import { parseOptionalTimeOfDay, serializeTimeOfDay } from '@/utils/reminderTime
 // back in to restore. Text rather than a file so it needs no file access and
 // survives any app it is pasted through.
 
-export const BACKUP_FORMAT = 'birthleaf-backup';
+export const BACKUP_FORMAT = 'confetti-backup';
 
 // `early` is how early the first reminder comes. It is always written for
 // important birthdays, and for the others only when it is not the usual three
@@ -43,7 +43,7 @@ export type BackupDocument = {
 
 export class BackupFormatError extends Error {
   constructor() {
-    super('Not a Birthleaf backup');
+    super('Not a Confetti backup');
     this.name = 'BackupFormatError';
   }
 }
@@ -114,7 +114,7 @@ function entryFrom(raw: unknown): BackupEntry | null {
 
 // The birthdays in a pasted backup.
 //
-// Accepts a Birthleaf backup, and also a bare list of rows with `name` and
+// Accepts a Confetti backup, and also a bare list of rows with `name` and
 // `date` — which is what a JSON export of the old `simple_birthdays` table
 // looks like — so the list that lived on the server can be brought across by
 // hand too. Throws BackupFormatError when nothing in it can be used.
