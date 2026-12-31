@@ -1,14 +1,14 @@
-# Kindred: Privacy Policy
+# Birthleaf: Privacy Policy
 
 _Last updated: 31 December 2026_
 
-Kindred ("the app") remembers birthdays for you: you save a name and a date, and
+Birthleaf ("the app") remembers birthdays for you: you save a name and a date, and
 the app reminds you before the day arrives. This policy explains what the app
-does with that information. The short version: Kindred never sends it anywhere.
+does with that information. The short version: Birthleaf never sends it anywhere.
 
 ## Who is responsible
 
-Kindred is made by Eren Suner. For any privacy question, contact
+Birthleaf is made by Eren Suner. For any privacy question, contact
 **erenn.suner@gmail.com**.
 
 ## What the app stores
@@ -54,7 +54,7 @@ Those are the only permissions the app asks for.
 
 ## Home screen widget
 
-On Android you can add a Kindred widget to your home screen. It shows the next
+On Android you can add a Birthleaf widget to your home screen. It shows the next
 birthdays from the list on your device and is drawn on your device; nothing is
 sent anywhere to show it.
 
@@ -63,12 +63,12 @@ sent anywhere to show it.
 The app can produce a backup of your list as plain text, which you can send
 through your device's share sheet to an app or place you choose (for example
 Notes, email or a cloud drive). Where that copy goes, and how it is stored, is up
-to you and the service you send it to. Kindred does not send backups anywhere
+to you and the service you send it to. Birthleaf does not send backups anywhere
 by itself.
 
 On Android, the operating system's own backup ("Back up to Google" / Google
-One backup) may include Kindred's data, if you have turned it on for your
-device. That backup is made by Android, not by Kindred, is stored in your own
+One backup) may include Birthleaf's data, if you have turned it on for your
+device. That backup is made by Android, not by Birthleaf, is stored in your own
 Google account, and on recent Android versions is end-to-end encrypted with your
 screen lock. It is what lets your list come back when you set up a new phone
 with the same Google account. You control it in your device's settings.
@@ -87,7 +87,7 @@ This version does not connect to that database and does not use an account.
 
 ## Children
 
-Kindred is not directed at children under 13 and does not collect data from
+Birthleaf is not directed at children under 13 and does not collect data from
 anyone.
 
 ## Changes

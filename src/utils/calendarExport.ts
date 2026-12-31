@@ -11,18 +11,20 @@ import i18n from '@/lib/i18n';
 // iOS CalDAV sources (Gmail, Exchange) reject creating new sub-calendars via
 // EventKit. Instead of creating a hidden calendar that never appears in the
 // user's calendar app, we write the recurring birthday events directly into the
-// phone's primary writable calendar (falling back to a local Kindred calendar
+// phone's primary writable calendar (falling back to a local Birthleaf calendar
 // only when the device has no writable calendar at all), and record the exact
-// event IDs so updating or removing touches only Kindred's own events.
+// event IDs so updating or removing touches only the app's own events.
 //
-// The events carry no alarms. Kindred already reminds; a calendar alarm on top
+// The events carry no alarms. The app already reminds; a calendar alarm on top
 // would make every reminder arrive twice.
 
 // Legacy key from when a separate local calendar was always created.
 export const CALENDAR_ID_KEY = '@calendar_export_id';
 export const CALENDAR_EXPORT_STATE_KEY = '@calendar_export_v2';
 
-const CALENDAR_TITLE = 'Kindred';
+const CALENDAR_TITLE = 'Birthleaf';
+// The app was called Kindred: calendars it made under that name are still its own.
+const OWN_CALENDAR_TITLES = [CALENDAR_TITLE, 'Kindred'];
 const CALENDAR_COLOR = '#D7312E';
 
 type StoredExportState = {
@@ -85,14 +87,14 @@ function parseExportState(raw: string | null): StoredExportState | null {
   }
 }
 
-function isLegacyKindredLocalCalendar(cal: Calendar.Calendar): boolean {
-  return cal.title === CALENDAR_TITLE && Boolean(cal.source?.isLocalAccount);
+function isOwnLocalCalendar(cal: Calendar.Calendar): boolean {
+  return OWN_CALENDAR_TITLES.includes(cal.title) && Boolean(cal.source?.isLocalAccount);
 }
 
 function calendarScore(cal: Calendar.Calendar): number {
   const visible = cal.isVisible !== false;
   // The phone's own calendar first ("My calendar" on Samsung): what is
-  // written there stays on the phone, like the rest of Kindred. An account
+  // written there stays on the phone, like the rest of the app. An account
   // calendar (Google) would sync the list to that account's server.
   if (cal.isPrimary && visible && cal.source?.isLocalAccount) return 110;
   if (cal.isPrimary && visible) return 100;
@@ -161,7 +163,7 @@ async function pickTargetCalendar(): Promise<{ id: string; created: boolean }> {
 
   const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
   const writable = calendars
-    .filter((cal) => cal.allowsModifications !== false && !isLegacyKindredLocalCalendar(cal))
+    .filter((cal) => cal.allowsModifications !== false && !isOwnLocalCalendar(cal))
     .sort((a, b) => calendarScore(b) - calendarScore(a));
 
   if (writable.length > 0) {
@@ -265,7 +267,7 @@ export async function exportToCalendar(birthdays: SimpleBirthday[]): Promise<num
   return eventIds.length;
 }
 
-// Removes every event (or fallback calendar) Kindred previously exported, and
+// Removes every event (or fallback calendar) the app previously exported, and
 // nothing else.
 export async function removeFromCalendar(): Promise<void> {
   await ensurePermission();

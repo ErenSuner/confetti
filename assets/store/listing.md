@@ -6,15 +6,15 @@ Limits: name 30 characters, short description 80, full description 4000.
 
 **Uygulama adı**
 
-Kindred: Doğum Günü Takvimi
+Birthleaf: Doğum Günü Takvimi
 
 **Kısa açıklama**
 
-Doğum günlerini unutma. Hesap yok, reklam yok, her şey telefonunda.
+Doğum günü hatırlatıcı ve widget. Hesap yok, reklam yok, her şey telefonunda.
 
 **Tam açıklama**
 
-Kindred doğum günlerini senin yerine hatırlar. Bir isim ve bir tarih ekle, gün gelmeden haberin olsun. Hepsi bu.
+Birthleaf sade bir doğum günü hatırlatma uygulaması: doğum günlerini senin yerine aklında tutar. Bir isim ve bir tarih ekle, gün gelmeden haberin olsun. Hepsi bu.
 
 Hatırlatmalar
 • İlk hatırlatmayı seç: gününde, 1 veya 3 gün, 1, 2 veya 3 hafta ya da 1 ay önce.
@@ -46,15 +46,15 @@ Açık ve koyu tema. 10 dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransı
 
 **App name**
 
-Kindred: Birthday Reminder
+Birthleaf: Birthday Reminder
 
 **Short description**
 
-Never miss a birthday. No account, no ads, everything stays on your phone.
+Birthday reminder and widget. No account, no ads. It all stays on your phone.
 
 **Full description**
 
-Kindred remembers birthdays so you don't have to. Add a name and a date, and get told before the day arrives. That is the whole app.
+Birthleaf is a simple birthday reminder: it remembers birthdays so you don't have to. Add a name and a date, and get told before the day arrives. That is the whole app.
 
 Reminders
 • Choose the first reminder: on the day, 1 or 3 days, 1, 2 or 3 weeks, or a month before.

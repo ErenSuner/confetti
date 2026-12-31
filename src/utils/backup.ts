@@ -43,7 +43,7 @@ export type BackupDocument = {
 
 export class BackupFormatError extends Error {
   constructor() {
-    super('Not a Kindred backup');
+    super('Not a Birthleaf backup');
     this.name = 'BackupFormatError';
   }
 }
@@ -114,7 +114,7 @@ function entryFrom(raw: unknown): BackupEntry | null {
 
 // The birthdays in a pasted backup.
 //
-// Accepts a Kindred backup, and also a bare list of rows with `name` and
+// Accepts a Birthleaf backup, and also a bare list of rows with `name` and
 // `date` — which is what a JSON export of the old `simple_birthdays` table
 // looks like — so the list that lived on the server can be brought across by
 // hand too. Throws BackupFormatError when nothing in it can be used.

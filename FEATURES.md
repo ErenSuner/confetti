@@ -1,4 +1,4 @@
-# Kindred: complete feature inventory
+# Birthleaf: complete feature inventory
 
 A brief for the interface.
 
@@ -11,7 +11,7 @@ solution, not a requirement.
 
 ## 1. What the app is
 
-**Kindred remembers birthdays, so you don't have to.**
+**Birthleaf remembers birthdays, so you don't have to.**
 
 That is the whole product. Not a CRM, not a calendar, not a contacts app, not a
 productivity tool. There is no inbox, no streak, no completion rate, no notes,
@@ -102,7 +102,7 @@ no backup of its own: a copy kept on the same phone would be lost with it.
 **Phone calendar**: on request, the list is written into the phone's calendar:
 one all-day event per birthday, repeating yearly, with no alarms (the app already
 reminds). It goes into the main calendar the phone has, which may be one that
-syncs, such as Google's; only a phone without any gets one named Kindred.
+syncs, such as Google's; only a phone without any gets one named Birthleaf.
 Exporting again replaces the events; removing takes away exactly what was added.
 
 **Home screen widget** (Android): the next birthday as a small calendar leaf.
@@ -213,7 +213,7 @@ One sentence governs everything below:
 > **The user should never feel that they are the one doing the remembering.**
 
 Most reminder apps run on anxiety: red badges, overdue counts, unread dots,
-streaks. They make you feel behind so that you come back. Kindred is the
+streaks. They make you feel behind so that you come back. Birthleaf is the
 opposite. The user hands over the worry and gets on with their life.
 
 ### Trust, not vigilance

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Kindred",
+    "name": "Birthleaf",
     "slug": "kindred",
     "version": "3.3.0",
     "sdkVersion": "54.0.0",
@@ -66,13 +66,13 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Kindred adds your birthdays to your calendar when you ask it to."
+          "calendarPermission": "Birthleaf adds your birthdays to your calendar when you ask it to."
         }
       ],
       [
         "expo-contacts",
         {
-          "contactsPermission": "Kindred imports birthdays from your contacts on this phone when you ask it to."
+          "contactsPermission": "Birthleaf imports birthdays from your contacts on this phone when you ask it to."
         }
       ],
       [
@@ -84,7 +84,7 @@
           "widgets": [
             {
               "name": "NextBirthday",
-              "label": "Kindred",
+              "label": "Birthleaf",
               "description": "The next birthday, as a calendar leaf",
               "previewImage": "./assets/images/widget-preview.png",
               "minWidth": "110dp",

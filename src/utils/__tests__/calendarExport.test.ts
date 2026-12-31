@@ -88,6 +88,30 @@ describe('exportToCalendar & removeFromCalendar on Android', () => {
     Object.defineProperty(Platform, 'OS', { value: origOS, configurable: true });
   });
 
+  it.each(['Birthleaf', 'Kindred'])('does not take its own left-over calendar "%s" for the phone\'s', async (title) => {
+    (Calendar.getCalendarsAsync as jest.Mock).mockResolvedValue([
+      {
+        id: 'own-1',
+        title,
+        allowsModifications: true,
+        isVisible: true,
+        source: { isLocalAccount: true, name: title, type: 'LOCAL' },
+      },
+    ]);
+    (Calendar.createCalendarAsync as jest.Mock).mockResolvedValueOnce('new-1');
+    (Calendar.createEventAsync as jest.Mock).mockResolvedValue('ev-1');
+
+    await exportToCalendar([birthday('b1', 'Ada', '1990-08-03')]);
+
+    expect(Calendar.createCalendarAsync).toHaveBeenCalledWith(expect.objectContaining({ title: 'Birthleaf' }));
+    expect((Calendar.createEventAsync as jest.Mock).mock.calls.at(-1)[0]).toBe('new-1');
+
+    await removeFromCalendar();
+    (Calendar.createCalendarAsync as jest.Mock).mockClear();
+    (Calendar.createEventAsync as jest.Mock).mockClear();
+    (Calendar.deleteCalendarAsync as jest.Mock).mockClear();
+  });
+
   it('writes into the primary visible Google calendar instead of creating a hidden local one', async () => {
     (Calendar.getCalendarsAsync as jest.Mock).mockResolvedValue([
       {

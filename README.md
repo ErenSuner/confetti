@@ -1,4 +1,4 @@
-# Kindred
+# Birthleaf
 
 A private mobile app that remembers birthdays. You add a name and a date; it
 tells you before the day arrives. That is the whole product.

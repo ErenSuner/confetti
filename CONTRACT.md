@@ -3,7 +3,7 @@
 Read this before changing any code. `FEATURES.md` says what to design; this says
 what the design is allowed to touch and what it must keep calling.
 
-Kindred does one thing: it remembers birthdays and tells you before they arrive.
+Birthleaf does one thing: it remembers birthdays and tells you before they arrive.
 Everything lives on the phone. There is no server, no account and no third-party
 service. The interface sits on top of a small logic layer (date arithmetic,
 notification scheduling, the on-device store, the backup format) that lives

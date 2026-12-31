@@ -1,4 +1,4 @@
-// The shared domain type — the shape every Kindred screen and context speaks
+// The shared domain type — the shape every Birthleaf screen and context speaks
 // in. (Historically this held mock seed data, hence the filename.)
 
 import type { EarlyLead, Importance } from '@/utils/importance';

@@ -24,8 +24,13 @@ before touching anything. They are not optional background.
 
 ## What this app is
 
-**Kindred**: a private mobile app that remembers birthdays. Add a name and a
+**Birthleaf**: a private mobile app that remembers birthdays. Add a name and a
 date, get told before the day arrives. That is the whole product.
+
+It was called Kindred until version 3.3.0. The package id
+(`com.erensuner.kindred`), slug, scheme, repository, storage keys and the
+`kindred-backup` format keep the old name on purpose: changing them would orphan
+people's lists, backups and installs.
 
 **Everything lives on the phone.** No account, no server, no database, no
 analytics, no crash reporting, no third-party service of any kind. The app must
@@ -45,7 +50,7 @@ product decision, not a refactor: raise it first.
 - **AsyncStorage**: the only store. One JSON document under
   `kindred.birthdays.v1` (`localStorage` on web).
 - **expo-notifications**: local reminders only, no push.
-- **expo-calendar**: writes the list into a local "Kindred" calendar on request.
+- **expo-calendar**: writes the list into the phone's calendar on request.
 - **react-native-android-widget**: the Android home screen widget. Its
   background task is registered in `index.js`, the app's entry point (it wraps
   `expo-router/entry`). Needs a native build; there is nothing to see on web.
