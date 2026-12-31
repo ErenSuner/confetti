@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.erensuner.kindred",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#1D1D20",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
